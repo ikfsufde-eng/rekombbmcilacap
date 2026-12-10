@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Ruang Komunikasi Pribadi · Fuel Star W.A</title>
+<title>Ruang Komunikasi · Fuel Star W.A</title>
 <meta name="theme-color" content="#008069">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,6 +38,7 @@
   }
   [hidden] { display: none !important; }
 
+  /* Scrollbar default untuk panel lain */
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-thumb { background: rgba(11, 20, 26, 0.2); border-radius: 99px; }
 
@@ -335,11 +336,82 @@
   .no-selected h3 { font-size: 1.15rem; font-weight: 600; color: #41525d; }
   .no-selected p { font-size: 0.82rem; max-width: 380px; line-height: 1.5; }
 
+  /* Wrapper Area Scroll + Tanggal Melayang + Tombol Ke Bawah */
+  .messages-stage {
+    flex: 1; position: relative; min-height: 0; display: flex; flex-direction: column;
+  }
+
+  /* 1. Scrollbar Auto-Hide (Tiba-tiba muncul saat scroll, hilang saat diam) */
   .messages {
     flex: 1; overflow-y: auto; overflow-x: hidden;
     padding: 12px 5%;
     display: flex; flex-direction: column; gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
   }
+  .messages.is-scrolling {
+    scrollbar-color: rgba(11, 20, 26, 0.34) transparent;
+  }
+  .messages::-webkit-scrollbar { width: 6px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 99px;
+    transition: background 0.25s ease;
+  }
+  .messages.is-scrolling::-webkit-scrollbar-thumb,
+  .messages:hover::-webkit-scrollbar-thumb {
+    background: rgba(11, 20, 26, 0.34);
+  }
+
+  /* 2. Sticky Floating Date Pill (Tulisan "Hari Ini" melayang sesuai arah scroll) */
+  .sticky-date-pill {
+    position: absolute; top: 10px; left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    background: rgba(255, 255, 255, 0.96);
+    color: #54656f;
+    font-size: 0.71rem; font-weight: 700;
+    padding: 5px 13px; border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(11, 20, 26, 0.16);
+    z-index: 16; pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    white-space: nowrap;
+  }
+  .sticky-date-pill.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* 3. Tombol Melayang Menuju Pesan Paling Baru / Bawah */
+  .scroll-bottom-fab {
+    position: absolute; right: 16px; bottom: 14px;
+    width: 42px; height: 42px; border-radius: 50%;
+    border: 1px solid rgba(11, 20, 26, 0.08);
+    background: #ffffff; color: #54656f;
+    box-shadow: 0 3px 12px rgba(11, 20, 26, 0.22);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 18;
+    opacity: 0; pointer-events: none;
+    transform: translateY(14px) scale(0.85);
+    transition: opacity 0.2s ease, transform 0.2s ease, background 0.15s;
+  }
+  .scroll-bottom-fab.show {
+    opacity: 1; pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+  .scroll-bottom-fab:hover { background: #f8fafc; color: var(--wa-header); }
+  .scroll-bottom-fab:active { transform: scale(0.92); }
+  .fab-unread-badge {
+    position: absolute; top: -6px; right: -4px;
+    background: #25d366; color: #fff;
+    font-size: 0.67rem; font-weight: 800;
+    min-width: 20px; height: 20px; padding: 0 5px;
+    border-radius: 999px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.22);
+  }
+
   .date-chip {
     align-self: center;
     background: rgba(255, 255, 255, 0.92); color: #54656f;
@@ -376,6 +448,18 @@
     -webkit-user-select: text;
     user-select: text;
   }
+
+  /* 4. Tombol Baca Selengkapnya (Read More ala WhatsApp) */
+  .read-more-btn {
+    display: inline-block;
+    margin-top: 4px;
+    border: 0; background: none; padding: 0;
+    color: #027eb5; font-family: inherit;
+    font-size: 0.84em; font-weight: 700;
+    cursor: pointer;
+  }
+  .read-more-btn:hover { text-decoration: underline; }
+
   .bubble.editing-highlight { outline: 2px solid var(--wa-green); }
   .bubble.search-hit { outline: 2px solid #fbbf24; }
   .bubble.search-cur { outline: 3px solid #f59e0b; background: #fef3c7 !important; }
@@ -598,7 +682,7 @@
   }
   .emoji-panel button:hover { background: #f0f2f5; }
 
-  /* Input Bar WhatsApp (Textarea Mengembang & Bisa Scroll) */
+  /* Input Bar WhatsApp */
   .input-bar {
     flex-shrink: 0; display: flex; align-items: flex-end; gap: 4px;
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
@@ -920,7 +1004,16 @@
         <p>Pilih salah satu kontak user di sebelah kiri untuk mulai membalas pesan, mengirim gambar, dokumen PDF/Word/Excel, atau voice note.</p>
       </div>
 
-      <div id="messages" class="messages" hidden></div>
+      <!-- AREA PESAN DENGAN STICKY DATE & TOMBOL MELAYANG KE BAWAH -->
+      <div id="messages-stage" class="messages-stage" hidden>
+        <div id="sticky-date-pill" class="sticky-date-pill">Hari Ini</div>
+        <div id="messages" class="messages"></div>
+
+        <button type="button" id="btnScrollBottom" class="scroll-bottom-fab" onclick="gulirKeBawah(true)" title="Menuju Pesan Paling Baru">
+          <span id="fab-unread-badge" class="fab-unread-badge" hidden>0</span>
+          <i class="material-icons-round" style="font-size:24px;">keyboard_double_arrow_down</i>
+        </button>
+      </div>
 
       <!-- BANNER BALAS PESAN (REPLY) -->
       <div id="reply-preview-bar" class="attach-preview-bar reply-mode" hidden>
@@ -982,7 +1075,7 @@
         </button>
       </div>
 
-      <!-- INPUT BAR CHAT (ENTER = PINDAH BARIS, TOMBOL PESAWAT = KIRIM) -->
+      <!-- INPUT BAR CHAT -->
       <div id="input-bar" class="input-bar" hidden>
         <input type="file" id="inp-image" accept="image/*" hidden onchange="pilihGambar(event)">
         <input type="file" id="inp-doc" accept=".pdf,.doc,.docx,.xls,.xlsx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="pilihDokumen(event)">
@@ -1122,6 +1215,11 @@
   let lastRenderedDate = '';
   let initialLoadDone = false;
 
+  // State Scrollbar Auto-Hide, Sticky Date, & Tombol Gulir ke Bawah
+  let scrollHideTimer = null;
+  let stickyDateHideTimer = null;
+  let unseenWhileScrolled = 0;
+
   // Pencarian Pesan
   let searchHits = [];
   let searchHitIdx = -1;
@@ -1139,6 +1237,97 @@
 
   // PDF Viewer
   let pdfDocInstance = null, pdfPageNum = 1, pdfTotalPages = 1, pdfScale = 1.1, pdfRotation = 0, pdfCurrentDataUrl = '', pdfRenderTask = null;
+
+  /* ── SCROLLBAR AUTO-HIDE + STICKY DATE + TOMBOL KE BAWAH ── */
+  function isNearBottom(box, threshold = 130) {
+    if (!box) return true;
+    return (box.scrollHeight - box.scrollTop - box.clientHeight) <= threshold;
+  }
+
+  function gulirKeBawah(smooth = false) {
+    const box = $('messages');
+    if (!box) return;
+    if (smooth) {
+      box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+    } else {
+      box.scrollTop = box.scrollHeight;
+    }
+    unseenWhileScrolled = 0;
+    updateScrollBottomFab();
+  }
+
+  function updateScrollBottomFab() {
+    const box = $('messages');
+    const fab = $('btnScrollBottom');
+    const badge = $('fab-unread-badge');
+    if (!box || !fab) return;
+
+    const show = !isNearBottom(box, 140) && box.scrollHeight > box.clientHeight + 40;
+    fab.classList.toggle('show', show);
+
+    if (!show) unseenWhileScrolled = 0;
+    if (unseenWhileScrolled > 0) {
+      badge.hidden = false;
+      badge.textContent = unseenWhileScrolled > 99 ? '99+' : String(unseenWhileScrolled);
+    } else {
+      badge.hidden = true;
+    }
+  }
+
+  function updateStickyDateIndicator(isActivelyScrolling) {
+    const box = $('messages');
+    const pill = $('sticky-date-pill');
+    if (!box || !pill) return;
+
+    const chips = box.querySelectorAll('.date-chip');
+    if (!chips.length) {
+      pill.classList.remove('visible');
+      return;
+    }
+
+    const boxTop = box.getBoundingClientRect().top;
+    let activeLabel = chips[0].textContent;
+    let activeChipTop = chips[0].getBoundingClientRect().top - boxTop;
+
+    chips.forEach(chip => {
+      const relTop = chip.getBoundingClientRect().top - boxTop;
+      if (relTop <= 24) {
+        activeLabel = chip.textContent;
+        activeChipTop = relTop;
+      }
+    });
+
+    pill.textContent = activeLabel;
+
+    // Tampilkan tanggal melayang saat scroll dan ketika chip aslinya sudah tergulir ke atas
+    if (isActivelyScrolling && box.scrollTop > 18 && activeChipTop < 6) {
+      pill.classList.add('visible');
+      clearTimeout(stickyDateHideTimer);
+      stickyDateHideTimer = setTimeout(() => {
+        pill.classList.remove('visible');
+      }, 1350);
+    } else if (box.scrollTop <= 18) {
+      pill.classList.remove('visible');
+    }
+  }
+
+  (function initMessagesScrollListeners() {
+    const box = $('messages');
+    box.addEventListener('scroll', () => {
+      // 1. Munculkan scrollbar saat di-scroll, lalu sembunyikan otomatis saat berhenti
+      box.classList.add('is-scrolling');
+      clearTimeout(scrollHideTimer);
+      scrollHideTimer = setTimeout(() => {
+        box.classList.remove('is-scrolling');
+      }, 1100);
+
+      // 2. Perbarui status tombol melayang ke bawah
+      updateScrollBottomFab();
+
+      // 3. Perbarui tulisan tanggal ("Hari Ini" / tanggal pesan) yang melayang mengikuti scroll
+      updateStickyDateIndicator(true);
+    }, { passive: true });
+  })();
 
   /* ── INISIALISASI PANEL EMOJI ── */
   (function initEmojiPanel() {
@@ -1221,14 +1410,13 @@
         $('pinned-banner').hidden = false;
       }
 
-      // Perbarui ikon pin pada bubble lama & baru jika sedang ter-render
       if (oldPinId && messagesMap[oldPinId]) {
         const elOld = document.getElementById('msg-' + oldPinId);
-        if (elOld) elOld.replaceWith(buildBubbleElement(oldPinId, messagesMap[oldPinId], null));
+        if (elOld) elOld.replaceWith(buildBubbleElement(oldPinId, messagesMap[oldPinId], false));
       }
       if (pinnedData && pinnedData.id && messagesMap[pinnedData.id]) {
         const elNew = document.getElementById('msg-' + pinnedData.id);
-        if (elNew) elNew.replaceWith(buildBubbleElement(pinnedData.id, messagesMap[pinnedData.id], null));
+        if (elNew) elNew.replaceWith(buildBubbleElement(pinnedData.id, messagesMap[pinnedData.id], false));
       }
     });
   }
@@ -1238,7 +1426,6 @@
     const m = messagesMap[msgId];
     if (!m) return;
 
-    // Jika pesan ini sudah disematkan, lepas sematan
     if (pinnedData && pinnedData.id === msgId) {
       await lepasSematkanPesan();
       return;
@@ -1650,7 +1837,7 @@
 
     $('workspace').className = 'workspace admin-mode';
     $('no-selected').hidden = false;
-    $('messages').hidden = true;
+    $('messages-stage').hidden = true;
     $('input-bar').hidden = true;
     $('rec-bar').hidden = true;
 
@@ -1797,6 +1984,8 @@
     messagesMap = {};
     $('messages').innerHTML = '';
     lastRenderedDate = '';
+    $('sticky-date-pill').classList.remove('visible');
+    updateScrollBottomFab();
     toast(`🧹 Obrolan dengan ${nama} berhasil dibersihkan!`);
   }
 
@@ -1814,6 +2003,8 @@
       messagesMap = {};
       $('messages').innerHTML = '';
       lastRenderedDate = '';
+      $('sticky-date-pill').classList.remove('visible');
+      updateScrollBottomFab();
     }
     toast('🧹 Seluruh riwayat obrolan berhasil dibersihkan!');
   }
@@ -1907,6 +2098,7 @@
 
   function pilihRoom(phone) {
     activeRoom = phone;
+    unseenWhileScrolled = 0;
     batalLampiran();
     batalEditPesan();
     batalReply();
@@ -1925,7 +2117,7 @@
     $('btnClearRoom').hidden = (role !== 'admin');
     $('menuClearRoomMobile').hidden = (role !== 'admin');
     $('no-selected').hidden = true;
-    $('messages').hidden = false;
+    $('messages-stage').hidden = false;
     $('input-bar').hidden = false;
     updateTombolKirim();
     autoGrowInput();
@@ -1938,6 +2130,7 @@
 
   function kembaliKeList() {
     activeRoom = null;
+    unseenWhileScrolled = 0;
     batalLampiran();
     batalEditPesan();
     batalReply();
@@ -1948,6 +2141,8 @@
     if (pinRef) { pinRef.off(); pinRef = null; }
     pinnedData = null;
     $('pinned-banner').hidden = true;
+    $('sticky-date-pill').classList.remove('visible');
+    $('btnScrollBottom').classList.remove('show');
 
     $('workspace').classList.remove('room-opened');
     $('btnBackList').hidden = true;
@@ -1962,6 +2157,7 @@
   /* ── RUANG CHAT USER ── */
   async function bukaChatUser(phone, nama) {
     activeRoom = phone;
+    unseenWhileScrolled = 0;
     $('login-screen').hidden = true;
     $('chat-app').hidden = false;
     $('btnConfig').hidden = true;
@@ -1980,7 +2176,7 @@
 
     $('workspace').className = 'workspace user-mode';
     $('no-selected').hidden = true;
-    $('messages').hidden = false;
+    $('messages-stage').hidden = false;
     $('input-bar').hidden = false;
     updateTombolKirim();
     autoGrowInput();
@@ -2531,6 +2727,27 @@
     });
   }
 
+  /* ── PEMOTONGAN TEKS PANJANG + "BACA SELENGKAPNYA" ALA WHATSAPP ── */
+  function buatPotonganTeksWA(rawText) {
+    const norm = String(rawText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const MAX_CHARS = 420;
+    const MAX_LINES = 10;
+    const lines = norm.split('\n');
+
+    if (lines.length > MAX_LINES) {
+      const slicedLines = lines.slice(0, MAX_LINES).join('\n');
+      return slicedLines.length > MAX_CHARS
+        ? slicedLines.slice(0, MAX_CHARS).trimEnd() + '...'
+        : slicedLines.trimEnd() + '...';
+    }
+    if (norm.length > MAX_CHARS) {
+      const cutAt = norm.lastIndexOf(' ', MAX_CHARS);
+      const safeIdx = cutAt > MAX_CHARS * 0.65 ? cutAt : MAX_CHARS;
+      return norm.slice(0, safeIdx).trimEnd() + '...';
+    }
+    return null;
+  }
+
   function getTickHtml(m) {
     if (m.read === true || m.status === 'read') {
       return `<i class="material-icons-round tick-icon read-blue" title="Dibaca">done_all</i>`;
@@ -2545,8 +2762,8 @@
     document.querySelectorAll('.bubble.show-actions').forEach(el => el.classList.remove('show-actions'));
   }
 
-  /* ── BANGUN ELEMEN BUBBLE PESAN (LONG-PRESS + SWIPE REPLY + PIN + REAKSI) ── */
-  function buildBubbleElement(msgId, m, scrollBox) {
+  /* ── BANGUN ELEMEN BUBBLE PESAN ── */
+  function buildBubbleElement(msgId, m, keepAtBottom) {
     const isMe = (role === 'admin' && m.sender === 'admin') || (role === 'user' && m.sender === 'user');
     const isPinned = !!(pinnedData && pinnedData.id === msgId);
     const timeStr = m.ts ? new Date(m.ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -2577,7 +2794,10 @@
       imgEl.src = m.image;
       imgEl.alt = 'Lampiran gambar';
       imgEl.loading = 'lazy';
-      imgEl.onload = () => { if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight; };
+      imgEl.onload = () => {
+        if (keepAtBottom) gulirKeBawah(false);
+        else updateScrollBottomFab();
+      };
       imgEl.onclick = ev => { ev.stopPropagation(); bukaLightbox(m.image); };
       imgWrap.appendChild(imgEl);
       div.appendChild(imgWrap);
@@ -2633,12 +2853,34 @@
       div.appendChild(vnBox);
     }
 
-    // 5. Teks Format WhatsApp
+    // 5. Teks Format WhatsApp + Baca Selengkapnya jika terlalu panjang
     if (m.text) {
       const txtNode = document.createElement('div');
       txtNode.className = 'msg-text-body';
-      renderFormattedText(txtNode, m.text);
-      div.appendChild(txtNode);
+      const truncated = buatPotonganTeksWA(m.text);
+
+      if (truncated) {
+        let expanded = false;
+        renderFormattedText(txtNode, truncated);
+        div.appendChild(txtNode);
+
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'read-more-btn';
+        moreBtn.textContent = 'Baca selengkapnya';
+        moreBtn.onclick = ev => {
+          ev.stopPropagation();
+          expanded = !expanded;
+          txtNode.innerHTML = '';
+          renderFormattedText(txtNode, expanded ? m.text : truncated);
+          moreBtn.textContent = expanded ? 'Sembunyikan' : 'Baca selengkapnya';
+          updateScrollBottomFab();
+        };
+        div.appendChild(moreBtn);
+      } else {
+        renderFormattedText(txtNode, m.text);
+        div.appendChild(txtNode);
+      }
     }
 
     // 6. Reaksi Emoji
@@ -2668,7 +2910,7 @@
     meta.innerHTML = `${pinIconHtml}${durInfo}${editInfo}<span>${timeStr}</span>` + (isMe ? getTickHtml(m) : '');
     div.appendChild(meta);
 
-    // 8. Tombol Panah Bawah (⌄) & Menu Opsi (Reaksi Emot, Balas, Sematkan, Salin, Edit, Hapus)
+    // 8. Tombol Panah Bawah (⌄) & Menu Opsi
     const openBubbleMenu = () => {
       closeAllBubbleMenus();
       div.classList.add('show-actions');
@@ -2727,9 +2969,9 @@
 
     div.append(hint, chev, menu);
 
-    // 9. Gesture Klik & Tahan (Long-Press) untuk Menu + Geser Kanan untuk Reply
+    // 9. Gesture Klik & Tahan (Long-Press) + Geser Kanan untuk Reply
     let startX = 0, startY = 0, curDx = 0, isSwiping = false, axisLocked = false;
-    let holdTimer = null, holdTriggered = false;
+    let holdTimer = null;
 
     const clearHold = () => {
       if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
@@ -2738,12 +2980,11 @@
 
     const onStart = (x, y, target) => {
       if (target.closest('audio, a, button, .bubble-menu, .rx-chip, .reply-quote, .bubble-chev')) return false;
-      startX = x; startY = y; curDx = 0; isSwiping = true; axisLocked = false; holdTriggered = false;
+      startX = x; startY = y; curDx = 0; isSwiping = true; axisLocked = false;
 
       clearHold();
       div.classList.add('holding');
       holdTimer = setTimeout(() => {
-        holdTriggered = true;
         isSwiping = false;
         div.classList.remove('holding');
         openBubbleMenu();
@@ -2758,10 +2999,7 @@
       const dx = x - startX;
       const dy = y - startY;
 
-      // Batalkan timer tekan-tahan jika jari/mouse bergeser > 8px
-      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-        clearHold();
-      }
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) clearHold();
 
       if (!axisLocked) {
         if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
@@ -2798,7 +3036,6 @@
       curDx = 0; axisLocked = false;
     };
 
-    // Event Touch untuk Layar HP
     div.addEventListener('touchstart', e => {
       if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
     }, { passive: true });
@@ -2808,7 +3045,6 @@
     div.addEventListener('touchend', onEnd);
     div.addEventListener('touchcancel', onEnd);
 
-    // Event Mouse & Klik Kanan untuk PC/Laptop
     div.addEventListener('mousedown', e => {
       if (e.button === 0 && onStart(e.clientX, e.clientY, e.target)) {
         const mm = ev => onMove(ev.clientX, ev.clientY, null);
@@ -2850,11 +3086,15 @@
     messagesMap = {};
     lastRenderedDate = '';
     initialLoadDone = false;
+    unseenWhileScrolled = 0;
+    $('sticky-date-pill').classList.remove('visible');
+    $('btnScrollBottom').classList.remove('show');
     if (msgRef) msgRef.off();
 
     msgRef = db.ref('private_chat/rooms/' + phone + '/messages');
     msgRef.once('value', () => {
       initialLoadDone = true;
+      gulirKeBawah(false);
       tandaiPesanLawanTerbaca(phone);
       if (isLawanOnline(phone)) tandaiPesanTerkirimJadiDelivered(phone);
     });
@@ -2864,6 +3104,8 @@
       const m = snap.val();
       if (!m) return;
       messagesMap[msgId] = m;
+
+      const wasAtBottom = !initialLoadDone || isNearBottom(box, 140);
 
       const dateLabel = formatDateLabel(m.ts);
       if (dateLabel && dateLabel !== lastRenderedDate) {
@@ -2875,9 +3117,15 @@
       }
 
       const isMe = (role === 'admin' && m.sender === 'admin') || (role === 'user' && m.sender === 'user');
-      const div = buildBubbleElement(msgId, m, box);
+      const div = buildBubbleElement(msgId, m, wasAtBottom || isMe);
       box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+
+      if (wasAtBottom || isMe) {
+        gulirKeBawah(initialLoadDone);
+      } else {
+        unseenWhileScrolled++;
+        updateScrollBottomFab();
+      }
 
       if (!isMe) {
         if (!document.hidden && activeRoom === phone) {
@@ -2904,7 +3152,7 @@
       if (!m) return;
       messagesMap[msgId] = m;
       const oldEl = document.getElementById('msg-' + msgId);
-      if (oldEl) oldEl.replaceWith(buildBubbleElement(msgId, m, null));
+      if (oldEl) oldEl.replaceWith(buildBubbleElement(msgId, m, false));
     });
 
     msgRef.on('child_removed', snap => {
@@ -2912,6 +3160,7 @@
       delete messagesMap[msgId];
       const oldEl = document.getElementById('msg-' + msgId);
       if (oldEl) oldEl.remove();
+      updateScrollBottomFab();
     });
   }
 
@@ -3011,6 +3260,8 @@
     role = null; activeRoom = null; pinnedData = null;
     batalLampiran();
     $('pinned-banner').hidden = true;
+    $('sticky-date-pill').classList.remove('visible');
+    $('btnScrollBottom').classList.remove('show');
     $('btnClearRoom').hidden = true;
     $('menuClearRoomMobile').hidden = true;
     $('font-drawer').hidden = true;
