@@ -108,9 +108,7 @@
     display: flex; align-items: center; gap: 9px;
     min-width: 0; flex: 1;
   }
-  .topbar-info {
-    min-width: 0; flex: 1;
-  }
+  .topbar-info { min-width: 0; flex: 1; }
   .topbar-info h3 {
     font-size: 0.94rem; font-weight: 700;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -120,9 +118,7 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     margin-top: 1px;
   }
-  .topbar-actions {
-    display: flex; align-items: center; gap: 5px; flex-shrink: 0;
-  }
+  .topbar-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .icon-btn {
     width: 35px; height: 35px; border-radius: 50%;
     border: 0;
@@ -173,6 +169,43 @@
     .avatar-head { width: 36px; height: 36px; font-size: 0.82rem; }
     .icon-btn { width: 33px; height: 33px; }
   }
+
+  /* Bilah Pesan Disematkan (Pinned Banner ala WhatsApp) */
+  .pinned-banner {
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom: 1px solid #d1d7db;
+    border-left: 4px solid var(--wa-header);
+    padding: 7px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    cursor: pointer; z-index: 12;
+    box-shadow: 0 1px 3px rgba(11, 20, 26, 0.08);
+    transition: background 0.15s;
+  }
+  .pinned-banner:hover { background: #f8fafc; }
+  .pinned-info { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+  .pinned-icon {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #e6f4f1; color: var(--wa-header);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .pinned-text-wrap { min-width: 0; flex: 1; }
+  .pinned-label {
+    font-size: 0.69rem; font-weight: 800; color: var(--wa-header);
+    display: block; line-height: 1.2;
+  }
+  .pinned-preview {
+    font-size: 0.78rem; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: block; margin-top: 1px;
+  }
+  .pinned-unpin-btn {
+    border: 0; background: #f1f5f9; color: #54656f;
+    width: 26px; height: 26px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .pinned-unpin-btn:hover { background: #fee2e2; color: var(--red); }
 
   /* Bar Pencarian Pesan */
   .search-chat-bar {
@@ -329,11 +362,19 @@
     box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
     transition: transform 0.16s ease, background 0.15s ease;
     touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .bubble.holding {
+    transform: scale(0.975);
+    filter: brightness(0.95);
   }
   .msg-text-body {
     white-space: pre-wrap;
     tab-size: 4;
     font-variant-ligatures: none;
+    -webkit-user-select: text;
+    user-select: text;
   }
   .bubble.editing-highlight { outline: 2px solid var(--wa-green); }
   .bubble.search-hit { outline: 2px solid #fbbf24; }
@@ -388,14 +429,15 @@
   .bubble:hover .bubble-chev, .bubble.show-actions .bubble-chev { opacity: 1; background: rgba(0,0,0,0.05); }
 
   .bubble-menu {
-    display: none; position: absolute; top: 24px; z-index: 40;
+    display: none; position: absolute; top: 24px; z-index: 50;
     background: #fff; border-radius: 12px;
-    box-shadow: 0 4px 18px rgba(11, 20, 26, 0.26);
-    min-width: 185px; padding: 6px 0; white-space: normal;
+    box-shadow: 0 6px 22px rgba(11, 20, 26, 0.3);
+    min-width: 195px; padding: 6px 0; white-space: normal;
   }
   .bubble.me .bubble-menu { right: 0; }
   .bubble.them .bubble-menu { left: 0; }
   .bubble.show-actions .bubble-menu { display: block; }
+  .bubble.show-actions { z-index: 45; }
 
   .rx-row {
     display: flex; justify-content: space-around;
@@ -515,12 +557,13 @@
   }
   .vn-box audio { height: 34px; width: 185px; max-width: 100%; outline: none; }
 
-  /* Meta Waktu & Centang */
+  /* Meta Waktu, Ikon Sematkan, & Centang */
   .bubble-meta {
     display: flex; align-items: center; justify-content: flex-end; gap: 4px;
     font-size: 0.65rem; color: var(--muted);
     margin-top: 3px; margin-right: -16px; line-height: 1;
   }
+  .pin-meta-icon { font-size: 13px; color: var(--wa-header); transform: rotate(35deg); }
   .edited-tag { font-style: italic; opacity: 0.85; }
   .tick-icon { font-size: 15px; transition: color 0.2s; }
   .tick-icon.sent-offline { color: var(--wa-tick-gray); }
@@ -716,7 +759,7 @@
         <i class="material-icons-round" style="font-size:19px;">logout</i>
       </button>
 
-      <!-- Menu Titik Tiga Ringkas untuk Layar HP agar Header Tidak Sempit -->
+      <!-- Menu Titik Tiga Ringkas untuk Layar HP -->
       <div class="more-menu-wrap" id="btnMoreMenu">
         <button class="icon-btn" onclick="toggleMoreDropdown(event)" title="Menu Lainnya">
           <i class="material-icons-round" style="font-size:20px;">more_vert</i>
@@ -744,6 +787,20 @@
       </div>
     </div>
   </header>
+
+  <!-- BILAH PESAN DISEMATKAN (PINNED MESSAGE) -->
+  <div id="pinned-banner" class="pinned-banner" hidden onclick="lompatKePesanDisematkan()">
+    <div class="pinned-info">
+      <div class="pinned-icon"><i class="material-icons-round" style="font-size:17px; transform:rotate(35deg);">push_pin</i></div>
+      <div class="pinned-text-wrap">
+        <span class="pinned-label" id="pinned-by-label">Pesan Disematkan</span>
+        <span class="pinned-preview" id="pinned-preview-text"></span>
+      </div>
+    </div>
+    <button type="button" class="pinned-unpin-btn" onclick="event.stopPropagation(); lepasSematkanPesan()" title="Lepas Sematan">
+      <i class="material-icons-round" style="font-size:16px;">close</i>
+    </button>
+  </div>
 
   <!-- BAR PENCARIAN PESAN -->
   <div id="search-chat-bar" class="search-chat-bar" hidden>
@@ -1048,6 +1105,8 @@
   let presenceData = { admin: {}, users: {} };
   let configData = { admin_code: DEFAULT_ADMIN_CODE, target_room_code: DEFAULT_TARGET_CODE, auto_clean_days: 0 };
   let msgRef = null;
+  let pinRef = null;
+  let pinnedData = null;
   let globalRoomsRef = null;
   let presenceRef = null;
   let myPresenceRef = null;
@@ -1134,12 +1193,83 @@
   }
 
   function handleTextareaKey(e) {
-    // Enter selalu pindah baris (perilaku alami textarea, tidak submit form)
     if (e.key === 'Escape') {
       if (editingMsgId) batalEditPesan();
       else if (replyTo) batalReply();
       closeEmojiPanel();
     }
+  }
+
+  /* ── FITUR SEMATKAN PESAN (PIN MESSAGE REAL-TIME) ── */
+  function pasangListenerPin(phone) {
+    if (pinRef) { pinRef.off(); pinRef = null; }
+    pinnedData = null;
+    $('pinned-banner').hidden = true;
+    if (!phone) return;
+
+    pinRef = db.ref(`private_chat/rooms/${phone}/pinned`);
+    pinRef.on('value', snap => {
+      const oldPinId = pinnedData && pinnedData.id;
+      pinnedData = snap.val();
+
+      if (!pinnedData || !pinnedData.id) {
+        $('pinned-banner').hidden = true;
+      } else {
+        const byLabel = pinnedData.pinned_by === 'admin' ? 'Disematkan oleh Admin' : 'Disematkan oleh Pengguna';
+        $('pinned-by-label').textContent = byLabel;
+        $('pinned-preview-text').textContent = pinnedData.text || 'Pesan disematkan';
+        $('pinned-banner').hidden = false;
+      }
+
+      // Perbarui ikon pin pada bubble lama & baru jika sedang ter-render
+      if (oldPinId && messagesMap[oldPinId]) {
+        const elOld = document.getElementById('msg-' + oldPinId);
+        if (elOld) elOld.replaceWith(buildBubbleElement(oldPinId, messagesMap[oldPinId], null));
+      }
+      if (pinnedData && pinnedData.id && messagesMap[pinnedData.id]) {
+        const elNew = document.getElementById('msg-' + pinnedData.id);
+        if (elNew) elNew.replaceWith(buildBubbleElement(pinnedData.id, messagesMap[pinnedData.id], null));
+      }
+    });
+  }
+
+  async function sematkanPesan(msgId) {
+    if (!activeRoom || !role) return;
+    const m = messagesMap[msgId];
+    if (!m) return;
+
+    // Jika pesan ini sudah disematkan, lepas sematan
+    if (pinnedData && pinnedData.id === msgId) {
+      await lepasSematkanPesan();
+      return;
+    }
+
+    try {
+      await db.ref(`private_chat/rooms/${activeRoom}/pinned`).set({
+        id: msgId,
+        text: getPreviewSummary(m).slice(0, 140),
+        pinned_by: role,
+        ts: Date.now()
+      });
+      toast('📌 Pesan berhasil disematkan di bagian atas');
+    } catch (e) {
+      toast('⚠️ Gagal menyematkan pesan.');
+    }
+  }
+
+  async function lepasSematkanPesan() {
+    if (!activeRoom) return;
+    try {
+      await db.ref(`private_chat/rooms/${activeRoom}/pinned`).remove();
+      toast('📌 Sematan pesan dilepas');
+    } catch (e) {
+      toast('⚠️ Gagal melepas sematan.');
+    }
+  }
+
+  function lompatKePesanDisematkan() {
+    if (!pinnedData || !pinnedData.id) return;
+    lompatKePesan(pinnedData.id);
   }
 
   /* ── PENCARIAN PESAN DI DALAM OBROLAN ── */
@@ -1148,11 +1278,8 @@
     const bar = $('search-chat-bar');
     bar.hidden = !bar.hidden;
     $('btnSearchChat').classList.toggle('active-pill', !bar.hidden);
-    if (!bar.hidden) {
-      $('cs-input').focus();
-    } else {
-      tutupChatSearch();
-    }
+    if (!bar.hidden) $('cs-input').focus();
+    else tutupChatSearch();
   }
 
   function clearSearchHighlights() {
@@ -1513,6 +1640,7 @@
     $('btnBackList').hidden = true;
     $('btnClearRoom').hidden = true;
     $('menuClearRoomMobile').hidden = true;
+    $('pinned-banner').hidden = true;
     $('head-avatar').innerHTML = '<i class="material-icons-round">admin_panel_settings</i>';
     $('head-title').textContent = 'Admin Layanan BBM';
     cekStripNotif();
@@ -1664,7 +1792,7 @@
     batalEditPesan();
     batalReply();
     await db.ref('private_chat/rooms/' + activeRoom).update({
-      messages: null, last_message: 'Obrolan dibersihkan Admin', unread_admin: 0, unread_user: 0
+      messages: null, pinned: null, last_message: 'Obrolan dibersihkan Admin', unread_admin: 0, unread_user: 0
     });
     messagesMap = {};
     $('messages').innerHTML = '';
@@ -1679,7 +1807,7 @@
     batalReply();
     for (const ph of Object.keys(roomsData)) {
       await db.ref('private_chat/rooms/' + ph).update({
-        messages: null, last_message: 'Belum ada percakapan', unread_admin: 0, unread_user: 0
+        messages: null, pinned: null, last_message: 'Belum ada percakapan', unread_admin: 0, unread_user: 0
       });
     }
     if (activeRoom) {
@@ -1804,6 +1932,7 @@
 
     db.ref('private_chat/rooms/' + phone + '/unread_admin').set(0);
     renderRoomList();
+    pasangListenerPin(phone);
     pasangListenerPesan(phone);
   }
 
@@ -1815,6 +1944,10 @@
     batalRekamVN();
     tutupChatSearch();
     closeEmojiPanel();
+
+    if (pinRef) { pinRef.off(); pinRef = null; }
+    pinnedData = null;
+    $('pinned-banner').hidden = true;
 
     $('workspace').classList.remove('room-opened');
     $('btnBackList').hidden = true;
@@ -1853,6 +1986,7 @@
     autoGrowInput();
 
     await db.ref('private_chat/rooms/' + phone).update({ nama_user: nama, phone, unread_user: 0 });
+    pasangListenerPin(phone);
     pasangListenerPesan(phone);
     toast('✅ Tersambung ke Ruang Chat');
   }
@@ -1975,6 +2109,9 @@
 
     try {
       await db.ref(`private_chat/rooms/${activeRoom}/messages/${msgId}`).remove();
+      if (pinnedData && pinnedData.id === msgId) {
+        await db.ref(`private_chat/rooms/${activeRoom}/pinned`).remove();
+      }
       await sinkronLastMessageRoom(activeRoom);
       toast('🗑️ Pesan dihapus');
     } catch (err) {
@@ -2348,10 +2485,8 @@
   }
 
   function renderFormattedText(container, text) {
-    // Normalisasi line-ending Windows/Mac agar hasil copy-paste dari WA selalu rapi
     const str = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
-    // Jika 1-3 emoji saja, tampilkan besar seperti WhatsApp
     if (/^(?:\p{Extended_Pictographic}[\uFE0F\u200D\u{1F3FB}-\u{1F3FF}\p{Extended_Pictographic}]*\s*){1,3}$/u.test(str.trim())) {
       const s = document.createElement('span');
       s.className = 'wa-bigemoji';
@@ -2410,9 +2545,10 @@
     document.querySelectorAll('.bubble.show-actions').forEach(el => el.classList.remove('show-actions'));
   }
 
-  /* ── BANGUN ELEMEN BUBBLE PESAN (SWIPE REPLY + MENU REAKSI + FORMAT WA) ── */
+  /* ── BANGUN ELEMEN BUBBLE PESAN (LONG-PRESS + SWIPE REPLY + PIN + REAKSI) ── */
   function buildBubbleElement(msgId, m, scrollBox) {
     const isMe = (role === 'admin' && m.sender === 'admin') || (role === 'user' && m.sender === 'user');
+    const isPinned = !!(pinnedData && pinnedData.id === msgId);
     const timeStr = m.ts ? new Date(m.ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
 
     const div = document.createElement('div');
@@ -2523,15 +2659,21 @@
       div.appendChild(rxWrap);
     }
 
-    // 7. Meta Waktu & Centang
+    // 7. Meta Waktu, Ikon Sematkan, & Centang
     const meta = document.createElement('div');
     meta.className = 'bubble-meta';
+    const pinIconHtml = isPinned ? `<i class="material-icons-round pin-meta-icon" title="Pesan Disematkan">push_pin</i>` : '';
     const durInfo = m.duration ? `<span>${m.duration} · </span>` : '';
     const editInfo = m.edited ? `<span class="edited-tag">Diedit · </span>` : '';
-    meta.innerHTML = `${durInfo}${editInfo}<span>${timeStr}</span>` + (isMe ? getTickHtml(m) : '');
+    meta.innerHTML = `${pinIconHtml}${durInfo}${editInfo}<span>${timeStr}</span>` + (isMe ? getTickHtml(m) : '');
     div.appendChild(meta);
 
-    // 8. Tombol Panah Bawah (⌄) & Menu Opsi (Reaksi Emot, Balas, Salin, Edit, Hapus)
+    // 8. Tombol Panah Bawah (⌄) & Menu Opsi (Reaksi Emot, Balas, Sematkan, Salin, Edit, Hapus)
+    const openBubbleMenu = () => {
+      closeAllBubbleMenus();
+      div.classList.add('show-actions');
+    };
+
     const chev = document.createElement('span');
     chev.className = 'bubble-chev';
     chev.innerHTML = '<i class="material-icons-round" style="font-size:19px;">expand_more</i>';
@@ -2567,6 +2709,7 @@
     };
 
     addOpt('reply', 'Balas pesan', () => mulaiReplyPesan(msgId));
+    addOpt('push_pin', isPinned ? 'Lepas sematan' : 'Sematkan pesan', () => sematkanPesan(msgId));
     if (m.text) {
       addOpt('content_copy', 'Salin teks', () => {
         navigator.clipboard?.writeText(m.text)
@@ -2584,12 +2727,29 @@
 
     div.append(hint, chev, menu);
 
-    // 9. Gesture Geser Kanan untuk Reply (Touch HP + Mouse PC)
+    // 9. Gesture Klik & Tahan (Long-Press) untuk Menu + Geser Kanan untuk Reply
     let startX = 0, startY = 0, curDx = 0, isSwiping = false, axisLocked = false;
+    let holdTimer = null, holdTriggered = false;
+
+    const clearHold = () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      div.classList.remove('holding');
+    };
 
     const onStart = (x, y, target) => {
       if (target.closest('audio, a, button, .bubble-menu, .rx-chip, .reply-quote, .bubble-chev')) return false;
-      startX = x; startY = y; curDx = 0; isSwiping = true; axisLocked = false;
+      startX = x; startY = y; curDx = 0; isSwiping = true; axisLocked = false; holdTriggered = false;
+
+      clearHold();
+      div.classList.add('holding');
+      holdTimer = setTimeout(() => {
+        holdTriggered = true;
+        isSwiping = false;
+        div.classList.remove('holding');
+        openBubbleMenu();
+        if (navigator.vibrate) navigator.vibrate(25);
+      }, 450);
+
       return true;
     };
 
@@ -2597,6 +2757,12 @@
       if (!isSwiping) return;
       const dx = x - startX;
       const dy = y - startY;
+
+      // Batalkan timer tekan-tahan jika jari/mouse bergeser > 8px
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+        clearHold();
+      }
+
       if (!axisLocked) {
         if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
           isSwiping = false;
@@ -2618,6 +2784,7 @@
     };
 
     const onEnd = () => {
+      clearHold();
       if (!isSwiping) return;
       isSwiping = false;
       div.style.transition = 'transform 0.16s ease';
@@ -2641,7 +2808,7 @@
     div.addEventListener('touchend', onEnd);
     div.addEventListener('touchcancel', onEnd);
 
-    // Event Mouse untuk PC/Laptop
+    // Event Mouse & Klik Kanan untuk PC/Laptop
     div.addEventListener('mousedown', e => {
       if (e.button === 0 && onStart(e.clientX, e.clientY, e.target)) {
         const mm = ev => onMove(ev.clientX, ev.clientY, null);
@@ -2652,6 +2819,13 @@
         };
         window.addEventListener('mousemove', mm);
         window.addEventListener('mouseup', mu);
+      }
+    });
+    div.addEventListener('contextmenu', e => {
+      if (!e.target.closest('a, audio, input')) {
+        e.preventDefault();
+        clearHold();
+        openBubbleMenu();
       }
     });
 
@@ -2760,6 +2934,9 @@
         await db.ref(`private_chat/rooms/${activeRoom}/messages/${targetId}`).update({
           text: text || null, edited: true, edited_ts: Date.now()
         });
+        if (pinnedData && pinnedData.id === targetId && text) {
+          await db.ref(`private_chat/rooms/${activeRoom}/pinned/text`).set(text.slice(0, 140));
+        }
         await sinkronLastMessageRoom(activeRoom);
         batalEditPesan();
         toast('✅ Pesan berhasil diperbarui');
@@ -2828,10 +3005,12 @@
     closeMoreDropdown();
 
     if (msgRef) { msgRef.off(); msgRef = null; }
+    if (pinRef) { pinRef.off(); pinRef = null; }
     if (globalRoomsRef) { globalRoomsRef.off(); globalRoomsRef = null; }
     db.ref('private_chat/config/registered_phones').off();
-    role = null; activeRoom = null;
+    role = null; activeRoom = null; pinnedData = null;
     batalLampiran();
+    $('pinned-banner').hidden = true;
     $('btnClearRoom').hidden = true;
     $('menuClearRoomMobile').hidden = true;
     $('font-drawer').hidden = true;
@@ -2843,7 +3022,6 @@
     $('login-screen').hidden = false;
   }
 
-  // Tutup dropdown & menu bubble saat klik di luar
   document.addEventListener('click', e => {
     if (!e.target.closest('.bubble')) closeAllBubbleMenus();
     if (!e.target.closest('#btnMoreMenu')) closeMoreDropdown();
