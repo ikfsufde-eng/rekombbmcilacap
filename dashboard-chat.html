@@ -812,9 +812,7 @@
       <button class="btn primary" id="btnLogin" onclick="prosesLogin()">
         <i class="material-icons-round">login</i> Masuk Ruang Chat
       </button>
-      <button class="btn primary" id="btnLogin" onclick="prosesLogin()">
-        <i class="material-icons-round">login</i> Masuk Ruang Chat
-      </button>
+ 
       <a href="index.html" class="btn secondary" style="text-decoration:none; font-size:0.78rem;">
         <i class="material-icons-round" style="font-size:16px;">arrow_back</i> Kembali ke Aplikasi Utama
       </a>
@@ -1874,16 +1872,7 @@
   btn.disabled = false;
 }
 
-// Auto-login otomatis saat halaman dibuka kembali dalam 24 jam
-(function cekAutoLogin24Jam() {
-  const saved = bacaSesiLokal();
-  if (saved) {
-    $('inp-pass').value = saved.pass;
-    $('inp-target').value = saved.target;
-    $('chk-remember-24h').checked = true;
-    prosesLogin(true);
-  }
-})();
+
 
   /* ── DASHBOARD ADMIN ── */
   function bukaDashboardAdmin() {
@@ -3345,6 +3334,17 @@
     if (!e.target.closest('.bubble')) closeAllBubbleMenus();
     if (!e.target.closest('#btnMoreMenu')) closeMoreDropdown();
   });
+  // Auto-login otomatis saat halaman dibuka kembali dalam 24 jam
+
+  (function cekAutoLogin24Jam() {
+  const saved = bacaSesiLokal();
+  if (saved) {
+    $('inp-pass').value = saved.pass;
+    $('inp-target').value = saved.target;
+    $('chk-remember-24h').checked = true;
+    prosesLogin(true);
+  }
+})();
 </script>
 </body>
 </html>
