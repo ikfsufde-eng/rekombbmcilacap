@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ruang Komunikasi Pribadi · Fuel Star W.A</title>
-<meta name="theme-color" content="#075e54">
+<meta name="theme-color" content="#008069">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -13,29 +13,35 @@
   :root {
     --navy: #0b1f4d;
     --navy-dark: #06122e;
-    --wa-teal: #075e54;
-    --wa-teal-dark: #054c44;
+    --wa-header: #008069;
+    --wa-header-dark: #006a57;
+    --wa-panel-header: #f0f2f5;
     --wa-green: #00a884;
     --wa-bubble-me: #d9fdd3;
+    --wa-bubble-them: #ffffff;
     --wa-bg: #efeae2;
-    --line: #e2e8f0;
-    --text: #0f172a;
-    --muted: #64748b;
+    --wa-tick-blue: #53bdeb;
+    --line: #e9edef;
+    --text: #111b21;
+    --muted: #667781;
     --red: #e11d48;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     width: 100%; height: 100dvh;
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    background: #0b141a; color: var(--text);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background: #111b21; color: var(--text);
     overflow: hidden;
   }
   [hidden] { display: none !important; }
 
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(11, 20, 26, 0.2); border-radius: 99px; }
+
   /* ── HALAMAN LOGIN ── */
   .login-screen {
     width: 100%; height: 100dvh;
-    background: linear-gradient(145deg, var(--navy-dark) 0%, var(--navy) 55%, #064e3b 100%);
+    background: linear-gradient(145deg, var(--navy-dark) 0%, var(--navy) 52%, #005c4b 100%);
     display: flex; align-items: center; justify-content: center;
     padding: 16px;
   }
@@ -44,22 +50,22 @@
     background: #fff;
     border-radius: 20px;
     overflow: hidden;
-    box-shadow: 0 24px 48px rgba(0,0,0,0.35);
+    box-shadow: 0 24px 48px rgba(0,0,0,0.38);
   }
   .login-head {
-    background: linear-gradient(135deg, var(--wa-teal), var(--wa-teal-dark));
+    background: linear-gradient(135deg, var(--wa-header), var(--wa-header-dark));
     color: #fff;
     padding: 20px 18px;
     display: flex; align-items: center; gap: 12px;
   }
   .login-head-icon {
     width: 44px; height: 44px; border-radius: 12px;
-    background: rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.18);
     display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
   }
   .login-head h1 { font-size: 1.02rem; font-weight: 800; }
-  .login-head p { font-size: 0.74rem; opacity: 0.88; margin-top: 2px; }
+  .login-head p { font-size: 0.74rem; opacity: 0.9; margin-top: 2px; }
   .login-body { padding: 20px 18px; display: flex; flex-direction: column; gap: 13px; background: #f8fafc; }
   .field-group label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
   .inp {
@@ -75,40 +81,60 @@
     color: #fff; transition: filter 0.15s, transform 0.1s;
   }
   .btn:active { transform: scale(0.97); }
-  .btn.primary { background: linear-gradient(135deg, var(--wa-teal), var(--wa-green)); }
+  .btn.primary { background: linear-gradient(135deg, var(--wa-header), var(--wa-green)); }
   .btn.navy { background: var(--navy); }
   .btn.secondary { background: #e2e8f0; color: var(--text); }
   .btn.sm { padding: 7px 11px; font-size: 0.75rem; border-radius: 9px; }
 
-  /* ── WORKSPACE CHAT (ADMIN & USER) ── */
-  .chat-app { width: 100%; height: 100dvh; display: flex; flex-direction: column; background: var(--wa-bg); }
+  /* ── WORKSPACE CHAT ALA WHATSAPP ── */
+  .chat-app {
+    width: 100%; height: 100dvh;
+    display: flex; flex-direction: column;
+    background: var(--wa-bg);
+  }
   .topbar {
     flex-shrink: 0;
-    background: linear-gradient(135deg, var(--wa-teal) 0%, var(--wa-teal-dark) 100%);
+    background: var(--wa-header);
     color: #fff;
-    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    padding: calc(9px + env(safe-area-inset-top)) 14px 9px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 10;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18); z-index: 12;
   }
   .icon-btn {
-    width: 36px; height: 36px; border-radius: 10px;
-    border: 1px solid rgba(255,255,255,0.2);
-    background: rgba(255,255,255,0.12); color: #fff;
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 0;
+    background: rgba(255,255,255,0.14); color: #fff;
     display: inline-flex; align-items: center; justify-content: center;
-    cursor: pointer; flex-shrink: 0;
+    cursor: pointer; flex-shrink: 0; transition: background 0.15s;
   }
+  .icon-btn:hover { background: rgba(255,255,255,0.24); }
   .avatar-head {
-    width: 38px; height: 38px; border-radius: 50%;
-    background: rgba(255,255,255,0.18);
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: #dfe5e7; color: #54656f;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.9rem; flex-shrink: 0;
+  }
+  .online-dot {
+    display: inline-block; width: 7px; height: 7px;
+    border-radius: 50%; background: #4ade80; margin-right: 4px;
+  }
+
+  /* Banner Izin Notifikasi */
+  .notif-strip {
+    flex-shrink: 0;
+    background: #e7fce3;
+    border-bottom: 1px solid #bbf7d0;
+    padding: 7px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 0.75rem; color: #14532d;
   }
 
   /* ── KONFIGURASI ADMIN ── */
   .config-drawer {
-    background: #f1f5f9;
-    border-bottom: 2px solid #cbd5e1;
+    background: #f0f2f5;
+    border-bottom: 1px solid #d1d7db;
     padding: 12px 14px;
-    max-height: 60dvh; overflow-y: auto; z-index: 9;
+    max-height: 60dvh; overflow-y: auto; z-index: 11;
   }
   .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
   .cfg-card { background: #fff; border: 1px solid var(--line); border-radius: 13px; padding: 13px; }
@@ -124,92 +150,225 @@
   /* ── SPLIT VIEW ALA WHATSAPP ── */
   .workspace { flex: 1; display: flex; min-height: 0; overflow: hidden; }
   .sidebar {
-    width: 330px; max-width: 100%;
+    width: 340px; max-width: 100%;
     background: #fff; border-right: 1px solid #d1d7db;
     display: flex; flex-direction: column; flex-shrink: 0;
   }
-  .search-box { padding: 8px 10px; background: #f0f2f5; border-bottom: 1px solid #e9edef; }
-  .search-box input {
-    width: 100%; padding: 8px 12px; border-radius: 9px;
-    border: 1px solid #d1d7db; font-size: 0.8rem; font-family: inherit;
+  .search-box { padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+  .search-inner {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--wa-panel-header); border-radius: 9px; padding: 0 10px;
   }
+  .search-inner i { font-size: 18px; color: var(--muted); }
+  .search-inner input {
+    width: 100%; padding: 8px 4px; border: 0; background: transparent;
+    font-size: 0.82rem; font-family: inherit; color: var(--text);
+  }
+  .search-inner input:focus { outline: none; }
+
   .room-list { flex: 1; overflow-y: auto; }
   .room-item {
-    display: flex; align-items: center; gap: 10px;
-    padding: 11px 14px; border-bottom: 1px solid #f0f2f5;
-    cursor: pointer; transition: background 0.15s;
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-bottom: 1px solid var(--line);
+    cursor: pointer; transition: background 0.12s;
   }
   .room-item:hover { background: #f5f6f6; }
-  .room-item.active { background: #e7fce3; }
+  .room-item.active { background: #f0f2f5; }
   .room-avatar {
-    width: 42px; height: 42px; border-radius: 50%;
-    background: #dfe5e7; color: #475569;
+    width: 46px; height: 46px; border-radius: 50%;
+    background: #dfe5e7; color: #54656f;
     display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 0.88rem; flex-shrink: 0;
+    font-weight: 800; font-size: 0.95rem; flex-shrink: 0;
   }
   .room-info { flex: 1; min-width: 0; }
   .room-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .room-name { font-size: 0.85rem; font-weight: 700; color: #111b21; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .room-time { font-size: 0.67rem; color: #667781; flex-shrink: 0; }
+  .room-name { font-size: 0.9rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-time { font-size: 0.69rem; color: var(--muted); flex-shrink: 0; }
+  .room-time.unread { color: #1fa855; font-weight: 700; }
   .room-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 3px; }
-  .room-last { font-size: 0.75rem; color: #667781; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-last { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .unread-pill {
-    background: #25d366; color: #fff; font-size: 0.65rem; font-weight: 800;
-    min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px;
+    background: #25d366; color: #fff; font-size: 0.68rem; font-weight: 800;
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
 
+  /* ── AREA PERCAKAPAN WHATSAPP ── */
   .conversation {
-    flex: 1; display: flex; flex-direction: column; min-width: 0;
+    flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative;
     background-color: var(--wa-bg);
-    background-image: radial-gradient(#d4cdc4 1px, transparent 1px);
-    background-size: 18px 18px;
+    background-image:
+      radial-gradient(rgba(11, 20, 26, 0.05) 1px, transparent 0),
+      radial-gradient(rgba(11, 20, 26, 0.04) 1px, transparent 0);
+    background-size: 24px 24px;
+    background-position: 0 0, 12px 12px;
   }
   .no-selected {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 10px; padding: 20px; text-align: center; color: #54656f; font-size: 0.85rem;
+    gap: 12px; padding: 24px; text-align: center; color: #54656f;
+    background: #f0f2f5; border-bottom: 6px solid var(--wa-green);
   }
-  .messages { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
-  .bubble {
-    max-width: min(78%, 540px);
-    padding: 8px 12px 6px; border-radius: 10px;
-    font-size: 0.85rem; line-height: 1.45;
-    word-break: break-word; white-space: pre-wrap;
-    box-shadow: 0 1px 1px rgba(11,20,26,0.13);
-  }
-  .bubble.me { align-self: flex-end; background: var(--wa-bubble-me); color: #111b21; border-top-right-radius: 2px; }
-  .bubble.them { align-self: flex-start; background: #fff; color: #111b21; border-top-left-radius: 2px; }
-  .bubble-time { display: block; text-align: right; font-size: 0.64rem; color: #667781; margin-top: 3px; }
+  .no-selected h3 { font-size: 1.15rem; font-weight: 600; color: #41525d; }
+  .no-selected p { font-size: 0.82rem; max-width: 380px; line-height: 1.5; }
 
+  .messages {
+    flex: 1; overflow-y: auto;
+    padding: 12px 5%;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .date-chip {
+    align-self: center;
+    background: rgba(255, 255, 255, 0.92);
+    color: #54656f;
+    font-size: 0.7rem; font-weight: 700;
+    padding: 5px 12px; border-radius: 8px;
+    box-shadow: 0 1px 1px rgba(11,20,26,0.08);
+    margin: 8px 0;
+  }
+
+  /* Bubble Chat dengan Ekor Khas WhatsApp */
+  .bubble {
+    position: relative;
+    max-width: min(76%, 480px);
+    padding: 6px 9px 6px 10px;
+    border-radius: 8px;
+    font-size: 0.86rem; line-height: 1.42;
+    word-break: break-word; white-space: pre-wrap;
+    box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+  }
+  .bubble.me {
+    align-self: flex-end;
+    background: var(--wa-bubble-me);
+    color: var(--text);
+    border-top-right-radius: 0;
+    margin-left: 36px;
+  }
+  .bubble.me::after {
+    content: ""; position: absolute; top: 0; right: -8px;
+    width: 0; height: 0;
+    border-top: 8px solid var(--wa-bubble-me);
+    border-right: 8px solid transparent;
+  }
+  .bubble.them {
+    align-self: flex-start;
+    background: var(--wa-bubble-them);
+    color: var(--text);
+    border-top-left-radius: 0;
+    margin-right: 36px;
+  }
+  .bubble.them::before {
+    content: ""; position: absolute; top: 0; left: -8px;
+    width: 0; height: 0;
+    border-top: 8px solid var(--wa-bubble-them);
+    border-left: 8px solid transparent;
+  }
+
+  /* Link Aktif di dalam Bubble Chat */
+  .chat-link {
+    color: #027eb5;
+    text-decoration: underline;
+    font-weight: 600;
+    word-break: break-all;
+  }
+  .chat-link:hover {
+    color: #015c85;
+  }
+
+  /* Gambar di dalam Bubble Chat */
+  .bubble-img-wrap {
+    margin: -2px -4px 4px -5px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #e2e8f0;
+    cursor: zoom-in;
+  }
+  .bubble-img-wrap img {
+    display: block;
+    max-width: 100%;
+    max-height: 270px;
+    width: auto;
+    object-fit: cover;
+  }
+
+  .bubble-meta {
+    display: flex; align-items: center; justify-content: flex-end; gap: 3px;
+    font-size: 0.64rem; color: var(--muted);
+    margin-top: 2px; line-height: 1;
+  }
+  .tick-icon { font-size: 14px; color: var(--wa-tick-blue); }
+
+  /* Preview Gambar Sebelum Dikirim */
+  .img-preview-bar {
+    flex-shrink: 0;
+    background: #e9edef;
+    border-top: 1px solid #d1d7db;
+    padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .img-preview-bar img {
+    height: 64px; width: 64px; object-fit: cover;
+    border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;
+  }
+
+  /* Input Bar WhatsApp */
   .input-bar {
     flex-shrink: 0; display: flex; align-items: center; gap: 8px;
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-    background: #f0f2f5;
+    background: var(--wa-panel-header);
   }
-  .input-bar input {
+  .attach-btn {
+    width: 40px; height: 40px; border-radius: 50%; border: 0;
+    background: transparent; color: #54656f;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; transition: background 0.15s;
+  }
+  .attach-btn:hover { background: rgba(0,0,0,0.06); }
+  .input-bar input[type="text"] {
     flex: 1; padding: 10px 15px; border: 0; border-radius: 22px;
-    font-size: 0.88rem; font-family: inherit; background: #fff;
+    font-size: 0.9rem; font-family: inherit; background: #fff; color: var(--text);
   }
-  .input-bar input:focus { outline: none; }
+  .input-bar input[type="text"]:focus { outline: none; }
   .send-btn {
     width: 42px; height: 42px; border-radius: 50%; border: 0;
     background: var(--wa-green); color: #fff;
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer; flex-shrink: 0;
+    cursor: pointer; flex-shrink: 0; box-shadow: 0 2px 5px rgba(0,168,132,0.3);
+  }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Lightbox Lihat Gambar Full */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 250;
+    background: rgba(11, 20, 26, 0.94);
+    display: flex; flex-direction: column;
+  }
+  .lightbox-top {
+    padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    color: #fff;
+  }
+  .lightbox-body {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 16px; overflow: hidden;
+  }
+  .lightbox-body img {
+    max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px;
   }
 
   .workspace.user-mode .sidebar { display: none !important; }
   @media (max-width: 767px) {
+    .messages { padding: 12px 12px; }
     .workspace.admin-mode .sidebar { width: 100%; }
     .workspace.admin-mode.room-opened .sidebar { display: none; }
     .workspace.admin-mode:not(.room-opened) .conversation { display: none; }
   }
 
   #toast {
-    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 16px);
-    background: rgba(15, 23, 42, 0.95); color: #fff;
+    position: fixed; left: 50%; bottom: 72px; transform: translate(-50%, 16px);
+    background: rgba(17, 27, 33, 0.95); color: #fff;
     padding: 10px 16px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;
-    opacity: 0; pointer-events: none; transition: 0.22s ease; z-index: 200;
+    opacity: 0; pointer-events: none; transition: 0.22s ease; z-index: 300;
+    text-align: center; max-width: 90vw;
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
@@ -245,20 +404,26 @@
   </div>
 </div>
 
-<!-- ═══ 2. DASHBOARD CHAT (ADMIN & USER) ═══ -->
+<!-- ═══ 2. DASHBOARD CHAT ALA WHATSAPP ═══ -->
 <div id="chat-app" class="chat-app" hidden>
   <header class="topbar">
     <div style="display:flex; align-items:center; gap:10px; min-width:0;">
       <button class="icon-btn" id="btnBackList" onclick="kembaliKeList()" hidden title="Kembali ke Daftar Chat">
         <i class="material-icons-round">arrow_back</i>
       </button>
-      <div class="avatar-head"><i class="material-icons-round">support_agent</i></div>
+      <div class="avatar-head" id="head-avatar"><i class="material-icons-round">support_agent</i></div>
       <div style="min-width:0;">
         <h3 id="head-title" style="font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Ruang Chat</h3>
-        <small id="head-sub" style="font-size:0.72rem; opacity:0.88; display:block;">Terhubung Real-time</small>
+        <small id="head-sub" style="font-size:0.72rem; opacity:0.92; display:block;"><span class="online-dot"></span>Online</small>
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:6px;">
+      <button class="icon-btn" id="btnSoundToggle" onclick="toggleSound()" title="Suara Notifikasi">
+        <i class="material-icons-round" id="icon-sound">volume_up</i>
+      </button>
+      <button class="icon-btn" id="btnNotifPerm" onclick="mintaIzinNotif()" title="Aktifkan Pop-up Notifikasi Layar">
+        <i class="material-icons-round">notifications_active</i>
+      </button>
       <button class="icon-btn" id="btnConfig" onclick="toggleConfig()" hidden title="Konfigurasi Nomor & Kode">
         <i class="material-icons-round">settings</i>
       </button>
@@ -267,6 +432,12 @@
       </button>
     </div>
   </header>
+
+  <!-- STRIP NOTIFIKASI BROWSER -->
+  <div id="notif-strip" class="notif-strip" hidden>
+    <span>🔔 Aktifkan notifikasi layar agar pesan baru tetap berbunyi &amp; muncul meski tab ditutup.</span>
+    <button class="btn primary sm" onclick="mintaIzinNotif()">Aktifkan</button>
+  </div>
 
   <!-- PANEL KONFIGURASI KHUSUS ADMIN -->
   <div id="admin-config" class="config-drawer" hidden>
@@ -304,24 +475,64 @@
   <div class="workspace" id="workspace">
     <aside class="sidebar" id="sidebar">
       <div class="search-box">
-        <input type="search" id="search-user" placeholder="🔎 Cari nama atau nomor..." oninput="renderRoomList()">
+        <div class="search-inner">
+          <i class="material-icons-round">search</i>
+          <input type="search" id="search-user" placeholder="Cari atau mulai chat baru..." oninput="renderRoomList()">
+        </div>
       </div>
       <div id="room-list" class="room-list"></div>
     </aside>
 
     <section class="conversation">
       <div id="no-selected" class="no-selected">
-        <i class="material-icons-round" style="font-size:52px; color:#94a3b8;">chat</i>
-        <p>Pilih salah satu kontak user di sebelah kiri untuk mulai membalas pesan.</p>
+        <i class="material-icons-round" style="font-size:64px; color:#aebac1;">chat</i>
+        <h3>Ruang Komunikasi Admin</h3>
+        <p>Pilih salah satu kontak user di sebelah kiri untuk mulai membalas pesan atau mengirim gambar.</p>
       </div>
 
       <div id="messages" class="messages" hidden></div>
 
+      <!-- PREVIEW GAMBAR SEBELUM DIKIRIM -->
+      <div id="img-preview-bar" class="img-preview-bar" hidden>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img id="img-preview-thumb" src="" alt="Preview">
+          <div>
+            <strong style="font-size:0.8rem; display:block;">Siap mengirim gambar</strong>
+            <small id="img-preview-size" style="font-size:0.7rem; color:#64748b;">Terkompresi otomatis</small>
+          </div>
+        </div>
+        <button type="button" class="btn secondary sm" onclick="batalGambar()" style="color:#e11d48;">
+          <i class="material-icons-round" style="font-size:16px;">close</i> Batal
+        </button>
+      </div>
+
       <form id="input-bar" class="input-bar" onsubmit="kirimPesan(event)" hidden>
-        <input type="text" id="msg-input" placeholder="Ketik pesan di sini..." autocomplete="off">
-        <button type="submit" class="send-btn" aria-label="Kirim"><i class="material-icons-round">send</i></button>
+        <input type="file" id="inp-image" accept="image/*" hidden onchange="pilihGambar(event)">
+        <button type="button" class="attach-btn" onclick="$('inp-image').click()" title="Kirim Gambar / Foto">
+          <i class="material-icons-round" style="font-size:24px;">add_photo_alternate</i>
+        </button>
+        <input type="text" id="msg-input" placeholder="Ketik pesan..." autocomplete="off">
+        <button type="submit" id="btnSendMsg" class="send-btn" aria-label="Kirim">
+          <i class="material-icons-round">send</i>
+        </button>
       </form>
     </section>
+  </div>
+</div>
+
+<!-- LIGHTBOX PREVIEW GAMBAR FULL -->
+<div id="lightbox" class="lightbox" hidden onclick="tutupLightbox()">
+  <div class="lightbox-top" onclick="event.stopPropagation()">
+    <span style="font-size:0.85rem; font-weight:700;">Pratinjau Gambar</span>
+    <div style="display:flex; gap:8px;">
+      <a id="lightbox-download" href="#" download="gambar-chat.jpg" class="btn primary sm" style="text-decoration:none;">
+        <i class="material-icons-round" style="font-size:16px;">download</i> Unduh
+      </a>
+      <button type="button" class="icon-btn" onclick="tutupLightbox()"><i class="material-icons-round">close</i></button>
+    </div>
+  </div>
+  <div class="lightbox-body">
+    <img id="lightbox-img" src="" alt="Gambar Penuh">
   </div>
 </div>
 
@@ -340,6 +551,7 @@
 
   const DEFAULT_ADMIN_CODE = 'ADMIN2026';
   const DEFAULT_TARGET_CODE = 'CILACAP99';
+  const BASE_TITLE = 'Ruang Komunikasi Pribadi · Fuel Star W.A';
 
   let role = null;           // 'admin' | 'user'
   let myPhone = null;
@@ -349,7 +561,13 @@
   let phonesData = {};
   let configData = { admin_code: DEFAULT_ADMIN_CODE, target_room_code: DEFAULT_TARGET_CODE };
   let msgRef = null;
+  let globalRoomsRef = null;
+  let soundOn = true;
+  let pendingImageBase64 = null;
+  let lastRenderedDate = '';
+  let initialLoadDone = false;
 
+  // ── TOAST & AUDIO NOTIFIKASI (NADA DING-DONG KHAS CHAT) ──
   let toastTimer;
   function toast(msg) {
     const t = $('toast');
@@ -358,6 +576,73 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
   }
+
+  function playNotifSound() {
+    if (!soundOn) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(880, now);
+      osc1.frequency.setValueAtTime(1174.66, now + 0.11);
+      gain1.gain.setValueAtTime(0.18, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.36);
+    } catch (e) {}
+  }
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    $('icon-sound').textContent = soundOn ? 'volume_up' : 'volume_off';
+    toast(soundOn ? '🔔 Suara notifikasi AKTIF' : '🔕 Suara notifikasi DIMATIKAN');
+    if (soundOn) playNotifSound();
+  }
+
+  // ── BROWSER PUSH NOTIFICATION & BADGE JUDUL TAB ──
+  function cekStripNotif() {
+    if (!('Notification' in window) || Notification.permission === 'granted') {
+      $('notif-strip').hidden = true;
+    } else {
+      $('notif-strip').hidden = false;
+    }
+  }
+
+  async function mintaIzinNotif() {
+    if (!('Notification' in window)) return toast('Browser tidak mendukung pop-up notifikasi');
+    const perm = await Notification.requestPermission();
+    cekStripNotif();
+    if (perm === 'granted') {
+      toast('✅ Notifikasi layar berhasil diaktifkan!');
+      kirimPushNotif('Notifikasi Aktif', 'Pesan baru akan muncul di layar perangkat Anda.');
+    } else {
+      toast('⚠️ Izin notifikasi ditolak browser.');
+    }
+  }
+
+  function kirimPushNotif(judul, isi) {
+    playNotifSound();
+    if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+    if (document.hidden) {
+      document.title = '💬 Pesan Baru! · Fuel Star W.A';
+    }
+    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+      try {
+        new Notification(judul, { body: isi, icon: 'icon-192.png' });
+      } catch (e) {}
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) document.title = BASE_TITLE;
+  });
 
   function normPhone(raw) {
     let p = String(raw || '').replace(/\D/g, '');
@@ -399,7 +684,6 @@
         return toast('❌ Kode tujuan tidak sesuai!');
       }
 
-      // 1. Cek Login Admin
       if (pass === String(cfg.admin_code || '')) {
         role = 'admin';
         myPhone = 'ADMIN';
@@ -409,7 +693,6 @@
         return;
       }
 
-      // 2. Cek Login User Terdaftar
       const phoneKey = normPhone(pass);
       const userObj = (cfg.registered_phones || {})[phoneKey];
       if (userObj && userObj.aktif !== false) {
@@ -437,8 +720,10 @@
     $('btnConfig').hidden = false;
     $('admin-config').hidden = true;
     $('btnBackList').hidden = true;
-    $('head-title').textContent = 'Dashboard Chat Admin';
-    $('head-sub').textContent = 'Kode Tujuan Aktif: ' + configData.target_room_code;
+    $('head-avatar').innerHTML = '<i class="material-icons-round">admin_panel_settings</i>';
+    $('head-title').textContent = 'Admin Layanan BBM';
+    $('head-sub').innerHTML = '<span class="online-dot"></span>Online · Kode: ' + configData.target_room_code;
+    cekStripNotif();
 
     $('workspace').className = 'workspace admin-mode';
     $('no-selected').hidden = false;
@@ -454,9 +739,28 @@
       renderRoomList();
     });
 
-    db.ref('private_chat/rooms').on('value', snap => {
+    if (globalRoomsRef) globalRoomsRef.off();
+    globalRoomsRef = db.ref('private_chat/rooms');
+    let firstSnap = true;
+    globalRoomsRef.on('value', snap => {
+      const oldRooms = roomsData;
       roomsData = snap.val() || {};
       renderRoomList();
+
+      if (!firstSnap) {
+        Object.keys(roomsData).forEach(ph => {
+          const rNew = roomsData[ph] || {};
+          const rOld = oldRooms[ph] || {};
+          if ((rNew.unread_admin || 0) > (rOld.unread_admin || 0)) {
+            const pengirim = rNew.nama_user || ph;
+            kirimPushNotif('Pesan dari ' + pengirim, rNew.last_message || 'Mengirim pesan baru');
+            if (activeRoom === ph) {
+              db.ref('private_chat/rooms/' + ph + '/unread_admin').set(0);
+            }
+          }
+        });
+      }
+      firstSnap = false;
     });
 
     toast('🔓 Masuk sebagai Admin');
@@ -471,7 +775,9 @@
     await db.ref('private_chat/config').update({ admin_code: adm, target_room_code: tgt });
     configData.admin_code = adm;
     configData.target_room_code = tgt;
-    $('head-sub').textContent = 'Kode Tujuan Aktif: ' + tgt;
+    if (!activeRoom) {
+      $('head-sub').innerHTML = '<span class="online-dot"></span>Online · Kode: ' + tgt;
+    }
     toast('✅ Kode Admin & Kode Tujuan disimpan!');
   }
 
@@ -514,21 +820,29 @@
     const box = $('room-list');
     const q = ($('search-user').value || '').toLowerCase().trim();
     const all = new Set([...Object.keys(phonesData), ...Object.keys(roomsData)]);
+    let totalUnread = 0;
+
     const items = Array.from(all).map(ph => {
       const r = roomsData[ph] || {};
       const p = phonesData[ph] || {};
+      const unread = r.unread_admin || 0;
+      totalUnread += unread;
       return {
         phone: ph,
         nama: r.nama_user || p.nama || ph,
         last_message: r.last_message || 'Belum ada percakapan',
         last_ts: r.last_ts || p.added_at || 0,
-        unread: r.unread_admin || 0
+        unread
       };
     }).filter(x => !q || x.nama.toLowerCase().includes(q) || x.phone.includes(q))
       .sort((a, b) => b.last_ts - a.last_ts);
 
+    if (!document.hidden) {
+      document.title = totalUnread > 0 ? `(${totalUnread}) ${BASE_TITLE}` : BASE_TITLE;
+    }
+
     if (!items.length) {
-      box.innerHTML = '<div style="text-align:center;color:#667781;font-size:0.8rem;padding:24px 12px;">Belum ada user tersambung. Klik ⚙️ di atas untuk mendaftarkan nomor.</div>';
+      box.innerHTML = '<div style="text-align:center;color:#667781;font-size:0.8rem;padding:28px 14px;">Belum ada user tersambung. Klik ikon ⚙️ di atas untuk mendaftarkan nomor.</div>';
       return;
     }
 
@@ -540,7 +854,7 @@
           <div class="room-info">
             <div class="room-top">
               <span class="room-name">${it.nama}</span>
-              <span class="room-time">${timeStr}</span>
+              <span class="room-time ${it.unread > 0 ? 'unread' : ''}">${timeStr}</span>
             </div>
             <div class="room-bottom">
               <span class="room-last">${it.last_message}</span>
@@ -554,9 +868,12 @@
 
   function pilihRoom(phone) {
     activeRoom = phone;
+    batalGambar();
     const info = roomsData[phone] || phonesData[phone] || {};
-    $('head-title').textContent = info.nama_user || info.nama || phone;
-    $('head-sub').textContent = '+' + phone;
+    const nama = info.nama_user || info.nama || phone;
+    $('head-avatar').textContent = nama.substring(0, 2).toUpperCase();
+    $('head-title').textContent = nama;
+    $('head-sub').innerHTML = '<span class="online-dot"></span>+' + phone;
 
     $('workspace').classList.add('room-opened');
     $('btnBackList').hidden = false;
@@ -571,10 +888,12 @@
 
   function kembaliKeList() {
     activeRoom = null;
+    batalGambar();
     $('workspace').classList.remove('room-opened');
     $('btnBackList').hidden = true;
-    $('head-title').textContent = 'Dashboard Chat Admin';
-    $('head-sub').textContent = 'Kode Tujuan Aktif: ' + configData.target_room_code;
+    $('head-avatar').innerHTML = '<i class="material-icons-round">admin_panel_settings</i>';
+    $('head-title').textContent = 'Admin Layanan BBM';
+    $('head-sub').innerHTML = '<span class="online-dot"></span>Online · Kode: ' + configData.target_room_code;
     renderRoomList();
   }
 
@@ -586,9 +905,11 @@
     $('btnConfig').hidden = true;
     $('admin-config').hidden = true;
     $('btnBackList').hidden = true;
+    cekStripNotif();
 
-    $('head-title').textContent = 'Layanan Chat Pribadi';
-    $('head-sub').textContent = nama + ' (' + phone + ')';
+    $('head-avatar').innerHTML = '<i class="material-icons-round">support_agent</i>';
+    $('head-title').textContent = 'Admin Layanan BBM';
+    $('head-sub').innerHTML = '<span class="online-dot"></span>Online · ' + nama;
 
     $('workspace').className = 'workspace user-mode';
     $('no-selected').hidden = true;
@@ -600,30 +921,164 @@
     toast('✅ Tersambung ke Ruang Chat');
   }
 
-  // ── PESAN REAL-TIME ──
+  // ── KOMPRESI & KIRIM GAMBAR ──
+  function pilihGambar(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      e.target.value = '';
+      return toast('⚠️ File harus berupa gambar!');
+    }
+
+    toast('⏳ Menyiapkan gambar...');
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const img = new Image();
+      img.onload = function () {
+        const MAX_W = 900;
+        let w = img.width;
+        let h = img.height;
+        if (w > MAX_W) {
+          h = Math.round((h * MAX_W) / w);
+          w = MAX_W;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+        const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+
+        pendingImageBase64 = dataUrl;
+        $('img-preview-thumb').src = dataUrl;
+        $('img-preview-size').textContent = `Ukuran siap kirim: ~${kb} KB`;
+        $('img-preview-bar').hidden = false;
+        $('msg-input').placeholder = 'Tambahkan keterangan gambar (opsional)...';
+        $('msg-input').focus();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }
+
+  function batalGambar() {
+    pendingImageBase64 = null;
+    $('img-preview-bar').hidden = true;
+    $('img-preview-thumb').src = '';
+    $('msg-input').placeholder = 'Ketik pesan...';
+  }
+
+  function bukaLightbox(src) {
+    $('lightbox-img').src = src;
+    $('lightbox-download').href = src;
+    $('lightbox').hidden = false;
+  }
+
+  function tutupLightbox() {
+    $('lightbox').hidden = true;
+    $('lightbox-img').src = '';
+  }
+
+  // ── RENDER TEKS DENGAN LINK AKTIF YANG BISA DIKLIK ──
+  function renderTeksDenganLink(container, text) {
+    const urlRegex = /((?:https?:\/\/|www\.)[^\s]+)/gi;
+    const parts = String(text).split(urlRegex);
+    parts.forEach(part => {
+      if (/^(?:https?:\/\/|www\.)/i.test(part)) {
+        const a = document.createElement('a');
+        a.className = 'chat-link';
+        a.href = /^www\./i.test(part) ? 'https://' + part : part;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = part;
+        container.appendChild(a);
+      } else {
+        container.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+
+  // ── PESAN REAL-TIME (TEKS + LINK + GAMBAR + NOTIFIKASI) ──
+  function formatDateLabel(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+
+    if (d.toDateString() === today.toDateString()) return 'Hari Ini';
+    if (d.toDateString() === yesterday.toDateString()) return 'Kemarin';
+    return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
   function pasangListenerPesan(phone) {
     const box = $('messages');
     box.innerHTML = '';
+    lastRenderedDate = '';
+    initialLoadDone = false;
     if (msgRef) msgRef.off();
 
     msgRef = db.ref('private_chat/rooms/' + phone + '/messages');
+    msgRef.once('value', () => { initialLoadDone = true; });
+
     msgRef.on('child_added', snap => {
       const m = snap.val();
       if (!m) return;
+
+      const dateLabel = formatDateLabel(m.ts);
+      if (dateLabel && dateLabel !== lastRenderedDate) {
+        lastRenderedDate = dateLabel;
+        const chip = document.createElement('div');
+        chip.className = 'date-chip';
+        chip.textContent = dateLabel;
+        box.appendChild(chip);
+      }
+
       const isMe = (role === 'admin' && m.sender === 'admin') || (role === 'user' && m.sender === 'user');
       const timeStr = m.ts ? new Date(m.ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
 
       const div = document.createElement('div');
       div.className = 'bubble ' + (isMe ? 'me' : 'them');
-      div.textContent = m.text || '';
 
-      const sp = document.createElement('span');
-      sp.className = 'bubble-time';
-      sp.textContent = timeStr;
-      div.appendChild(sp);
+      if (m.image) {
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'bubble-img-wrap';
+        const imgEl = document.createElement('img');
+        imgEl.src = m.image;
+        imgEl.alt = 'Lampiran gambar';
+        imgEl.loading = 'lazy';
+        imgEl.onload = () => { box.scrollTop = box.scrollHeight; };
+        imgEl.onclick = () => bukaLightbox(m.image);
+        imgWrap.appendChild(imgEl);
+        div.appendChild(imgWrap);
+      }
+
+      if (m.text) {
+        const txtNode = document.createElement('div');
+        renderTeksDenganLink(txtNode, m.text);
+        div.appendChild(txtNode);
+      }
+
+      const meta = document.createElement('div');
+      meta.className = 'bubble-meta';
+      meta.innerHTML = `<span>${timeStr}</span>` + (isMe ? `<i class="material-icons-round tick-icon">done_all</i>` : '');
+      div.appendChild(meta);
 
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
+
+      if (initialLoadDone && !isMe) {
+        const previewTxt = m.image ? ('📷 Foto' + (m.text ? ': ' + m.text : '')) : m.text;
+        if (role === 'user') {
+          kirimPushNotif('Balasan dari Admin Layanan', previewTxt);
+          db.ref('private_chat/rooms/' + phone + '/unread_user').set(0);
+        } else {
+          playNotifSound();
+        }
+      }
     });
   }
 
@@ -631,32 +1086,49 @@
     if (e) e.preventDefault();
     const inp = $('msg-input');
     const text = inp.value.trim();
-    if (!text || !activeRoom) return;
+    const imgData = pendingImageBase64;
+    if ((!text && !imgData) || !activeRoom) return;
 
+    const btn = $('btnSendMsg');
+    btn.disabled = true;
     inp.value = '';
-    const now = Date.now();
-    const roomRef = db.ref('private_chat/rooms/' + activeRoom);
+    batalGambar();
 
-    await roomRef.child('messages').push({ sender: role, text, ts: now });
+    try {
+      const now = Date.now();
+      const roomRef = db.ref('private_chat/rooms/' + activeRoom);
 
-    const updates = {
-      last_message: (role === 'admin' ? 'Admin: ' : '') + text,
-      last_ts: now
-    };
-    if (role === 'user') {
-      updates.nama_user = myName;
-      updates.unread_admin = firebase.database.ServerValue.increment(1);
-    } else {
-      updates.unread_user = firebase.database.ServerValue.increment(1);
+      const payload = { sender: role, ts: now };
+      if (text) payload.text = text;
+      if (imgData) payload.image = imgData;
+
+      await roomRef.child('messages').push(payload);
+
+      const summary = imgData ? ('📷 Foto' + (text ? ' · ' + text : '')) : text;
+      const updates = {
+        last_message: (role === 'admin' ? 'Admin: ' : '') + summary,
+        last_ts: now
+      };
+      if (role === 'user') {
+        updates.nama_user = myName;
+        updates.unread_admin = firebase.database.ServerValue.increment(1);
+      } else {
+        updates.unread_user = firebase.database.ServerValue.increment(1);
+      }
+      await roomRef.update(updates);
+    } catch (err) {
+      toast('⚠️ Gagal mengirim pesan. Periksa koneksi internet.');
     }
-    await roomRef.update(updates);
+    btn.disabled = false;
   }
 
   function keluarChat() {
     if (msgRef) { msgRef.off(); msgRef = null; }
+    if (globalRoomsRef) { globalRoomsRef.off(); globalRoomsRef = null; }
     db.ref('private_chat/config/registered_phones').off();
-    db.ref('private_chat/rooms').off();
     role = null; activeRoom = null;
+    batalGambar();
+    document.title = BASE_TITLE;
     $('inp-pass').value = '';
     $('inp-target').value = '';
     $('chat-app').hidden = true;
