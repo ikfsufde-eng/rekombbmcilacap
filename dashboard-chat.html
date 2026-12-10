@@ -2578,15 +2578,21 @@
   #emoji-panel{flex-shrink:0;background:#fff;border-top:1px solid #d1d7db;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:2px;max-height:210px;overflow-y:auto}
   #emoji-panel button{border:0;background:none;font-size:1.45rem;padding:4px;border-radius:8px;cursor:pointer}
   #emoji-panel button:hover{background:#f0f2f5}
-  .input-bar textarea{flex:1;min-width:0;padding:10px 14px;border:0;border-radius:22px;font-size:var(--chat-font-size);font-family:inherit;background:#fff;color:var(--text);resize:none;max-height:120px;line-height:1.35;overflow-y:auto}
-  .input-bar textarea:focus{outline:none}
+  .input-bar textarea{flex:1;min-width:0;padding:10px 14px;border:0;border-radius:22px;font-size:var(--chat-font-size);font-family:inherit;background:#fff;color:var(--text);resize:none;line-height:1.4;overflow-y:auto;border-radius:18px}
+  .input-bar{align-items:flex-end!important}.input-bar textarea:focus{outline:none}
   @media(max-width:420px){.attach-btn{width:33px;height:33px}}`;
   document.head.appendChild(st);
 
   /* ── Helper ── */
   const prev = m => m.text || (m.image ? '📷 Foto' : m.doc ? '📄 ' + (m.doc.name || 'Dokumen') : m.audio ? '🎤 Voice Note' : '');
   const closeMenus = () => document.querySelectorAll('.bubble.show-actions').forEach(x => x.classList.remove('show-actions'));
-  function autoGrow() { const t = $('msg-input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; }
+  let big = false;
+  function autoGrow() {
+    const t = $('msg-input'), cap = big ? innerHeight * 0.65 : Math.min(innerHeight * 0.4, 280);
+    t.style.height = 'auto';
+    t.style.height = Math.min(t.scrollHeight, cap) + 'px';
+    const eb = $('btnExpand'); if (eb) eb.hidden = !(t.value.split('\n').length >= 3 || t.scrollHeight > cap);
+  }
   function insertAtCursor(txt) {
     const t = $('msg-input'), s = t.selectionStart ?? t.value.length, e = t.selectionEnd ?? s;
     t.value = t.value.slice(0, s) + txt + t.value.slice(e);
@@ -2598,12 +2604,11 @@
   const old = $('msg-input');
   const ta = document.createElement('textarea');
   ta.id = 'msg-input'; ta.rows = 1; ta.placeholder = old.placeholder; ta.autocomplete = 'off';
-  ta.setAttribute('enterkeyhint', coarse ? 'enter' : 'send');
+  ta.setAttribute('enterkeyhint', 'enter');
   old.replaceWith(ta);
   ta.addEventListener('input', () => updateTombolKirim());
   ta.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.shiftKey && !coarse) { e.preventDefault(); kirimPesan(); }
-    else if (e.key === 'Escape') { if (editingMsgId) batalEditPesan(); else batalReply(); closeEmoji(); }
+    if (e.key === 'Escape') { if (editingMsgId) batalEditPesan(); else batalReply(); closeEmoji(); }
   });
   const mk = (icon, title, fn, id) => {
     const b = document.createElement('button');
@@ -2611,8 +2616,11 @@
     b.innerHTML = `<i class="material-icons-round" style="font-size:23px">${icon}</i>`;
     b.onclick = fn; return b;
   };
+  const eb = mk('open_in_full', 'Perbesar / perkecil kolom ketik', () => {
+    big = !big; eb.firstChild.textContent = big ? 'close_fullscreen' : 'open_in_full'; autoGrow(); $('msg-input').focus();
+  }, 'btnExpand');
+  eb.hidden = true; ta.after(eb);
   $('btnPickImg').before(mk('emoji_emotions', 'Emoji', () => toggleEmoji(), 'btnEmoji'));
-  ta.after(mk('keyboard_return', 'Baris baru (Shift+Enter)', () => insertAtCursor('\n')));
 
   /* ── Panel emoji ── */
   const ep = document.createElement('div'); ep.id = 'emoji-panel'; ep.hidden = true;
@@ -2734,19 +2742,36 @@
     if (isMe || role === 'admin') item('delete', 'Hapus pesan', () => hapusPesanTertentu(id), 'del');
     div.append(chev, menu);
 
-    /* geser ke kanan = balas (seperti WhatsApp) */
-    let sx = 0, sy = 0, dx = 0, on = false;
-    div.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; dx = 0; on = true; }, { passive: true });
-    div.addEventListener('touchmove', e => {
-      if (!on) return; const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
-      if (Math.abs(my) > Math.abs(mx) && Math.abs(my) > 10) { on = false; div.style.transform = ''; return; }
-      if (mx > 0) { dx = Math.min(mx, 80); div.style.transform = `translateX(${dx}px)`; }
-    }, { passive: true });
-    div.addEventListener('touchend', () => {
-      if (!on) return; on = false; div.style.transform = '';
-      if (dx > 55) { setReply(id, m); if (navigator.vibrate) navigator.vibrate(15); }
-      dx = 0;
+    /* geser ke kanan = balas (layar sentuh & mouse) */
+    let sx = 0, sy = 0, dx = 0, on = false, locked = false, pid = null, swiped = false;
+    div.style.touchAction = 'pan-y';
+    div.addEventListener('click', e => { if (swiped) { e.stopImmediatePropagation(); swiped = false; } }, true);
+    div.addEventListener('pointerdown', e => {
+      if (e.button > 0 || e.target.closest('audio,a,button,.bubble-menu,.rx-chip,.reply-quote')) return;
+      sx = e.clientX; sy = e.clientY; dx = 0; on = true; locked = false; pid = e.pointerId;
     });
+    div.addEventListener('pointermove', e => {
+      if (!on || e.pointerId !== pid) return;
+      const mx = e.clientX - sx, my = e.clientY - sy;
+      if (!locked) {
+        if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)) { on = false; return; }
+        if (mx > 10 && mx > Math.abs(my)) { locked = true; try { div.setPointerCapture(pid); } catch (_) {} div.style.userSelect = 'none'; }
+        else return;
+      }
+      dx = Math.max(0, Math.min(mx, 90));
+      div.style.transition = 'none'; div.style.transform = `translateX(${dx}px)`;
+    });
+    const end = (e, cancel) => {
+      if (!on || e.pointerId !== pid) return; on = false;
+      div.style.transition = 'transform .15s'; div.style.transform = ''; div.style.userSelect = '';
+      if (locked) {
+        swiped = true; setTimeout(() => swiped = false, 80);
+        if (!cancel && dx > 50) { setReply(id, m); if (navigator.vibrate) navigator.vibrate(15); }
+      }
+      dx = 0;
+    };
+    div.addEventListener('pointerup', e => end(e, false));
+    div.addEventListener('pointercancel', e => end(e, true));
     return div;
   };
 
@@ -2791,6 +2816,60 @@
     btn.disabled = false; updateTombolKirim();
   };
 
+
+  /* ── Format teks ala WhatsApp: *tebal* _miring_ ~coret~ `kode` ```blok``` > kutipan  - daftar ── */
+  const fs = document.createElement('style');
+  fs.textContent = `
+  .wa-pre{display:block;font-family:'JetBrains Mono',monospace;font-size:.88em;background:rgba(11,20,26,.07);padding:6px 8px;border-radius:6px;margin:3px 0;white-space:pre-wrap}
+  .wa-code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:rgba(11,20,26,.07);padding:1px 4px;border-radius:4px}
+  .wa-quote{display:block;border-left:4px solid #9fb0b8;background:rgba(11,20,26,.05);padding:2px 8px;border-radius:4px;margin:2px 0}
+  .wa-bigemoji{font-size:2.4em;line-height:1.2}`;
+  document.head.appendChild(fs);
+  const origLink = renderTeksDenganLink;
+  const isW = c => !!c && /[\p{L}\p{N}]/u.test(c);
+  function inline(box, str) {
+    const re = /(`[^`\n]+`)|([*_~])(?=\S)([^\n]*?\S)\2/g;
+    let last = 0, m;
+    while ((m = re.exec(str))) {
+      if (m[2] && (isW(str[m.index - 1]) || isW(str[m.index + m[0].length]))) { re.lastIndex = m.index + 1; continue; }
+      if (m.index > last) origLink(box, str.slice(last, m.index));
+      if (m[1]) {
+        const c = document.createElement('code'); c.className = 'wa-code'; c.textContent = m[1].slice(1, -1); box.appendChild(c);
+      } else {
+        const el = document.createElement(m[2] === '*' ? 'b' : m[2] === '_' ? 'i' : 's');
+        inline(el, m[3]); box.appendChild(el);
+      }
+      last = m.index + m[0].length;
+    }
+    if (last < str.length) origLink(box, str.slice(last));
+  }
+  window.renderTeksDenganLink = function (container, text) {
+    const str = String(text || '');
+    if (/^(?:\p{Extended_Pictographic}[\uFE0F\u200D\u{1F3FB}-\u{1F3FF}\p{Extended_Pictographic}]*\s*){1,3}$/u.test(str.trim())) {
+      const s = document.createElement('span'); s.className = 'wa-bigemoji'; s.textContent = str.trim(); container.appendChild(s); return;
+    }
+    const parts = str.split(/(```[\s\S]+?```)/);
+    parts.forEach((p, pi) => {
+      if (/^```[\s\S]+```$/.test(p)) {
+        const c = document.createElement('code'); c.className = 'wa-pre';
+        c.textContent = p.slice(3, -3).replace(/^\n/, '').replace(/\n$/, ''); container.appendChild(c); return;
+      }
+      if (pi > 0) p = p.replace(/^\n/, '');
+      if (pi < parts.length - 1) p = p.replace(/\n$/, '');
+      if (!p) return;
+      const lines = p.split('\n');
+      lines.forEach((ln, i) => {
+        let block = false;
+        if (/^>\s/.test(ln)) {
+          const q = document.createElement('span'); q.className = 'wa-quote'; inline(q, ln.replace(/^>\s/, '')); container.appendChild(q); block = true;
+        } else if (/^[-*]\s/.test(ln)) {
+          container.appendChild(document.createTextNode('•\u00A0')); inline(container, ln.slice(2));
+        } else inline(container, ln);
+        if (i < lines.length - 1 && !block) container.appendChild(document.createTextNode('\n'));
+      });
+    });
+  };
+
   /* ── Sambungan ke fungsi lama ── */
   const wrap = (name, before, after) => {
     const o = window[name];
@@ -2802,6 +2881,7 @@
   wrap('keluarChat', () => { batalReply(); tutupChatSearch(); closeEmoji(); });
   wrap('mulaiEditPesan', () => { batalReply(); closeEmoji(); });
   document.addEventListener('click', e => { if (!e.target.closest('.bubble')) closeMenus(); });
+  toast('✅ Fitur chat tambahan aktif (v3)');
 })();
 </script>
 </body>
