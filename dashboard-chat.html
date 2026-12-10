@@ -83,6 +83,7 @@
   .btn:active { transform: scale(0.97); }
   .btn.primary { background: linear-gradient(135deg, var(--wa-header), var(--wa-green)); }
   .btn.navy { background: var(--navy); }
+  .btn.danger { background: var(--red); }
   .btn.secondary { background: #e2e8f0; color: var(--text); }
   .btn.sm { padding: 7px 11px; font-size: 0.75rem; border-radius: 9px; }
 
@@ -134,12 +135,12 @@
     background: #f0f2f5;
     border-bottom: 1px solid #d1d7db;
     padding: 12px 14px;
-    max-height: 60dvh; overflow-y: auto; z-index: 11;
+    max-height: 65dvh; overflow-y: auto; z-index: 11;
   }
-  .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
-  .cfg-card { background: #fff; border: 1px solid var(--line); border-radius: 13px; padding: 13px; }
+  .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .cfg-card { background: #fff; border: 1px solid var(--line); border-radius: 13px; padding: 13px; display: flex; flex-direction: column; justify-content: space-between; }
   .cfg-card h4 { font-size: 0.85rem; color: var(--navy); margin-bottom: 8px; }
-  .phone-list { margin-top: 8px; max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+  .phone-list { margin-top: 8px; max-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
   .phone-item {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 6px 10px; background: #f8fafc; border: 1px solid var(--line);
@@ -458,13 +459,16 @@
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:6px;">
+      <button class="icon-btn" id="btnClearRoom" onclick="bersihkanRoomAktif()" hidden title="Bersihkan Obrolan Kontak Ini">
+        <i class="material-icons-round">cleaning_services</i>
+      </button>
       <button class="icon-btn" id="btnSoundToggle" onclick="toggleSound()" title="Suara Notifikasi">
         <i class="material-icons-round" id="icon-sound">volume_up</i>
       </button>
       <button class="icon-btn" id="btnNotifPerm" onclick="mintaIzinNotif()" title="Aktifkan Pop-up Notifikasi Layar">
         <i class="material-icons-round">notifications_active</i>
       </button>
-      <button class="icon-btn" id="btnConfig" onclick="toggleConfig()" hidden title="Konfigurasi Nomor & Kode">
+      <button class="icon-btn" id="btnConfig" onclick="toggleConfig()" hidden title="Konfigurasi Nomor, Kode & Pembersihan">
         <i class="material-icons-round">settings</i>
       </button>
       <button class="icon-btn" onclick="keluarChat()" title="Keluar & Kunci">
@@ -482,31 +486,66 @@
   <!-- PANEL KONFIGURASI KHUSUS ADMIN -->
   <div id="admin-config" class="config-drawer" hidden>
     <div class="config-grid">
+      <!-- KARTU 1: KODE AKSES -->
       <div class="cfg-card">
-        <h4>🔑 Pengaturan Kode Akses</h4>
-        <div class="field-group" style="margin-bottom:8px;">
-          <label>Kode Rahasia Admin (Password Admin):</label>
-          <input type="text" id="cfg-admin-code" class="inp" style="padding:8px 10px; font-size:0.8rem;">
-        </div>
-        <div class="field-group" style="margin-bottom:8px;">
-          <label>Kode Tujuan (Kode Masuk Dashboard):</label>
-          <input type="text" id="cfg-target-code" class="inp" style="padding:8px 10px; font-size:0.8rem;">
+        <div>
+          <h4>🔑 Pengaturan Kode Akses</h4>
+          <div class="field-group" style="margin-bottom:8px;">
+            <label>Kode Rahasia Admin (Password Admin):</label>
+            <input type="text" id="cfg-admin-code" class="inp" style="padding:8px 10px; font-size:0.8rem;">
+          </div>
+          <div class="field-group" style="margin-bottom:8px;">
+            <label>Kode Tujuan (Kode Masuk Dashboard):</label>
+            <input type="text" id="cfg-target-code" class="inp" style="padding:8px 10px; font-size:0.8rem;">
+          </div>
         </div>
         <button class="btn navy sm" style="width:100%;" onclick="simpanKode()">
           <i class="material-icons-round" style="font-size:16px;">save</i> Simpan Perubahan Kode
         </button>
       </div>
 
+      <!-- KARTU 2: KONFIGURASI NOMOR TELEPON -->
       <div class="cfg-card">
-        <h4>📱 Konfigurasi Nomor Telepon Terdaftar</h4>
-        <input type="text" id="cfg-new-name" class="inp" style="padding:8px 10px; font-size:0.8rem; margin-bottom:6px;" placeholder="Nama Pemilik / Kapal (cth: Pak Budi)">
-        <div style="display:flex; gap:6px;">
-          <input type="tel" id="cfg-new-phone" class="inp" style="padding:8px 10px; font-size:0.8rem;" placeholder="No. Telp (08123456789)">
-          <button class="btn primary sm" onclick="tambahNomor()">
-            <i class="material-icons-round" style="font-size:16px;">person_add</i> Tambah
-          </button>
+        <div>
+          <h4>📱 Konfigurasi Nomor Telepon Terdaftar</h4>
+          <input type="text" id="cfg-new-name" class="inp" style="padding:8px 10px; font-size:0.8rem; margin-bottom:6px;" placeholder="Nama Pemilik / Kapal (cth: Pak Budi)">
+          <div style="display:flex; gap:6px;">
+            <input type="tel" id="cfg-new-phone" class="inp" style="padding:8px 10px; font-size:0.8rem;" placeholder="No. Telp (08123456789)">
+            <button class="btn primary sm" onclick="tambahNomor()">
+              <i class="material-icons-round" style="font-size:16px;">person_add</i> Tambah
+            </button>
+          </div>
+          <div id="cfg-phone-list" class="phone-list"></div>
         </div>
-        <div id="cfg-phone-list" class="phone-list"></div>
+      </div>
+
+      <!-- KARTU 3: PEMBERSIHAN OBROLAN (MANUAL & OTOMATIS) -->
+      <div class="cfg-card">
+        <div>
+          <h4>🧹 Pembersihan Obrolan (Hemat Kuota)</h4>
+          <div class="field-group" style="margin-bottom:8px;">
+            <label>Hapus Otomatis Pesan Lebih Lama Dari:</label>
+            <div style="display:flex; gap:6px;">
+              <select id="cfg-auto-clean-days" class="inp" style="padding:8px 10px; font-size:0.8rem;">
+                <option value="0">Nonaktif (Simpan Permanen)</option>
+                <option value="1">1 Hari</option>
+                <option value="3">3 Hari</option>
+                <option value="7">7 Hari (1 Minggu)</option>
+                <option value="14">14 Hari (2 Minggu)</option>
+                <option value="30">30 Hari (1 Bulan)</option>
+              </select>
+              <button class="btn primary sm" onclick="simpanAutoClean()">
+                <i class="material-icons-round" style="font-size:16px;">check</i> Atur
+              </button>
+            </div>
+            <small id="cfg-clean-info" style="display:block; margin-top:5px; font-size:0.71rem; color:#64748b;">
+              Pesan lama (termasuk foto &amp; voice note) akan dibersihkan otomatis saat Admin membuka dashboard.
+            </small>
+          </div>
+        </div>
+        <button class="btn danger sm" style="width:100%; margin-top:6px;" onclick="bersihkanSemuaObrolan()">
+          <i class="material-icons-round" style="font-size:16px;">delete_sweep</i> Bersihkan Semua Obrolan Sekarang
+        </button>
       </div>
     </div>
   </div>
@@ -617,7 +656,7 @@
   let activeRoom = null;
   let roomsData = {};
   let phonesData = {};
-  let configData = { admin_code: DEFAULT_ADMIN_CODE, target_room_code: DEFAULT_TARGET_CODE };
+  let configData = { admin_code: DEFAULT_ADMIN_CODE, target_room_code: DEFAULT_TARGET_CODE, auto_clean_days: 0 };
   let msgRef = null;
   let globalRoomsRef = null;
   let soundOn = true;
@@ -640,7 +679,7 @@
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
   }
 
   function playNotifSound() {
@@ -720,7 +759,8 @@
     if (!val || !val.admin_code || !val.target_room_code) {
       const init = {
         admin_code: (val && val.admin_code) || DEFAULT_ADMIN_CODE,
-        target_room_code: (val && val.target_room_code) || DEFAULT_TARGET_CODE
+        target_room_code: (val && val.target_room_code) || DEFAULT_TARGET_CODE,
+        auto_clean_days: (val && Number(val.auto_clean_days)) || 0
       };
       await db.ref('private_chat/config').update(init);
       configData = Object.assign({}, val || {}, init);
@@ -784,6 +824,7 @@
     $('btnConfig').hidden = false;
     $('admin-config').hidden = true;
     $('btnBackList').hidden = true;
+    $('btnClearRoom').hidden = true;
     $('head-avatar').innerHTML = '<i class="material-icons-round">admin_panel_settings</i>';
     $('head-title').textContent = 'Admin Layanan BBM';
     $('head-sub').innerHTML = '<span class="online-dot"></span>Online · Kode: ' + configData.target_room_code;
@@ -797,6 +838,7 @@
 
     $('cfg-admin-code').value = configData.admin_code || '';
     $('cfg-target-code').value = configData.target_room_code || '';
+    $('cfg-auto-clean-days').value = String(configData.auto_clean_days || 0);
 
     db.ref('private_chat/config/registered_phones').on('value', snap => {
       phonesData = snap.val() || {};
@@ -812,7 +854,10 @@
       roomsData = snap.val() || {};
       renderRoomList();
 
-      if (!firstSnap) {
+      if (firstSnap) {
+        // Jalankan pembersihan otomatis sesuai jadwal hari yang diatur Admin
+        jalankanAutoClean(false);
+      } else {
         Object.keys(roomsData).forEach(ph => {
           const rNew = roomsData[ph] || {};
           const rOld = oldRooms[ph] || {};
@@ -844,6 +889,104 @@
       $('head-sub').innerHTML = '<span class="online-dot"></span>Online · Kode: ' + tgt;
     }
     toast('✅ Kode Admin & Kode Tujuan disimpan!');
+  }
+
+  // ── FITUR BERSIHKAN OBROLAN (MANUAL & OTOMATIS) ──
+  async function simpanAutoClean() {
+    const days = parseInt($('cfg-auto-clean-days').value, 10) || 0;
+    await db.ref('private_chat/config').update({ auto_clean_days: days });
+    configData.auto_clean_days = days;
+    if (days > 0) {
+      toast(`✅ Pembersihan otomatis diatur setiap ${days} hari!`);
+      await jalankanAutoClean(true);
+    } else {
+      toast('✅ Pembersihan otomatis dinonaktifkan.');
+    }
+  }
+
+  async function jalankanAutoClean(showFeedback) {
+    const days = Number(configData.auto_clean_days || 0);
+    if (!days || days <= 0) return;
+
+    const cutoff = Date.now() - (days * 24 * 60 * 60 * 1000);
+    let totalDeleted = 0;
+
+    for (const ph of Object.keys(roomsData)) {
+      const msgs = (roomsData[ph] && roomsData[ph].messages) || {};
+      const updates = {};
+      let latestRemaining = null;
+
+      Object.keys(msgs).forEach(msgId => {
+        const m = msgs[msgId];
+        if (m && m.ts && m.ts < cutoff) {
+          updates[`messages/${msgId}`] = null;
+          totalDeleted++;
+        } else if (m) {
+          if (!latestRemaining || (m.ts || 0) > (latestRemaining.ts || 0)) {
+            latestRemaining = m;
+          }
+        }
+      });
+
+      if (Object.keys(updates).length > 0) {
+        if (!latestRemaining) {
+          updates['last_message'] = 'Belum ada percakapan';
+          updates['unread_admin'] = 0;
+          updates['unread_user'] = 0;
+        } else {
+          const preview = latestRemaining.audio
+            ? '🎤 Voice Note'
+            : (latestRemaining.image ? '📷 Foto' : (latestRemaining.text || ''));
+          updates['last_message'] = (latestRemaining.sender === 'admin' ? 'Admin: ' : '') + preview;
+          updates['last_ts'] = latestRemaining.ts || Date.now();
+        }
+        await db.ref('private_chat/rooms/' + ph).update(updates);
+      }
+    }
+
+    if (totalDeleted > 0) {
+      toast(`🧹 ${totalDeleted} pesan lama (> ${days} hari) otomatis dibersihkan.`);
+      if (activeRoom) pasangListenerPesan(activeRoom);
+    } else if (showFeedback) {
+      toast(`ℹ️ Tidak ada pesan lebih lama dari ${days} hari.`);
+    }
+  }
+
+  async function bersihkanRoomAktif() {
+    if (role !== 'admin' || !activeRoom) return;
+    const info = roomsData[activeRoom] || phonesData[activeRoom] || {};
+    const nama = info.nama_user || info.nama || activeRoom;
+    if (!confirm(`Bersihkan seluruh riwayat obrolan dengan "${nama}"?`)) return;
+
+    await db.ref('private_chat/rooms/' + activeRoom).update({
+      messages: null,
+      last_message: 'Obrolan dibersihkan Admin',
+      unread_admin: 0,
+      unread_user: 0
+    });
+    $('messages').innerHTML = '';
+    lastRenderedDate = '';
+    toast(`🧹 Obrolan dengan ${nama} berhasil dibersihkan!`);
+  }
+
+  async function bersihkanSemuaObrolan() {
+    if (role !== 'admin') return;
+    if (!confirm('PERINGATAN: Hapus SEMUA riwayat pesan dari seluruh kontak?\n(Daftar nomor terdaftar & kode akses tetap aman)')) return;
+
+    const keys = Object.keys(roomsData);
+    for (const ph of keys) {
+      await db.ref('private_chat/rooms/' + ph).update({
+        messages: null,
+        last_message: 'Belum ada percakapan',
+        unread_admin: 0,
+        unread_user: 0
+      });
+    }
+    if (activeRoom) {
+      $('messages').innerHTML = '';
+      lastRenderedDate = '';
+    }
+    toast('🧹 Seluruh riwayat obrolan berhasil dibersihkan!');
   }
 
   async function tambahNomor() {
@@ -943,6 +1086,7 @@
 
     $('workspace').classList.add('room-opened');
     $('btnBackList').hidden = false;
+    $('btnClearRoom').hidden = (role !== 'admin');
     $('no-selected').hidden = true;
     $('messages').hidden = false;
     $('input-bar').hidden = false;
@@ -959,6 +1103,7 @@
     batalRekamVN();
     $('workspace').classList.remove('room-opened');
     $('btnBackList').hidden = true;
+    $('btnClearRoom').hidden = true;
     $('head-avatar').innerHTML = '<i class="material-icons-round">admin_panel_settings</i>';
     $('head-title').textContent = 'Admin Layanan BBM';
     $('head-sub').innerHTML = '<span class="online-dot"></span>Online · Kode: ' + configData.target_room_code;
@@ -973,6 +1118,7 @@
     $('btnConfig').hidden = true;
     $('admin-config').hidden = true;
     $('btnBackList').hidden = true;
+    $('btnClearRoom').hidden = true;
     cekStripNotif();
 
     $('head-avatar').innerHTML = '<i class="material-icons-round">support_agent</i>';
@@ -1086,7 +1232,7 @@
       recInterval = setInterval(() => {
         recSeconds++;
         $('rec-timer').textContent = formatDurasi(recSeconds);
-        if (recSeconds >= 60) kirimRekamanVN(); // Maksimal 60 detik agar ringan
+        if (recSeconds >= 60) kirimRekamanVN();
       }, 1000);
     } catch (err) {
       toast('⚠️ Izin mikrofon ditolak atau tidak tersedia.');
@@ -1192,7 +1338,6 @@
         container.appendChild(document.createTextNode(str.slice(lastIndex, match.index)));
       }
       let rawUrl = match[0];
-      // Bersihkan tanda baca titik/koma di paling belakang jika ada
       const trailingPunct = rawUrl.match(/[.,!?;:)]+$/);
       let suffix = '';
       if (trailingPunct) {
@@ -1260,7 +1405,6 @@
       const div = document.createElement('div');
       div.className = 'bubble ' + (isMe ? 'me' : 'them');
 
-      // 1. Jika pesan berisi gambar
       if (m.image) {
         const imgWrap = document.createElement('div');
         imgWrap.className = 'bubble-img-wrap';
@@ -1274,7 +1418,6 @@
         div.appendChild(imgWrap);
       }
 
-      // 2. Jika pesan berisi Voice Note
       if (m.audio) {
         const vnBox = document.createElement('div');
         vnBox.className = 'vn-box';
@@ -1285,7 +1428,6 @@
         div.appendChild(vnBox);
       }
 
-      // 3. Jika pesan berisi teks / link
       if (m.text) {
         const txtNode = document.createElement('div');
         renderTeksDenganLink(txtNode, m.text);
@@ -1363,6 +1505,7 @@
     db.ref('private_chat/config/registered_phones').off();
     role = null; activeRoom = null;
     batalGambar();
+    $('btnClearRoom').hidden = true;
     document.title = BASE_TITLE;
     $('inp-pass').value = '';
     $('inp-target').value = '';
