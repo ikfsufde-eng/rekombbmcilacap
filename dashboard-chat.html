@@ -72,6 +72,14 @@
   .login-head p { font-size: 0.74rem; opacity: 0.9; margin-top: 2px; }
   .login-body { padding: 20px 18px; display: flex; flex-direction: column; gap: 13px; background: #f8fafc; }
   .field-group label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+  .remember-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.8rem; font-weight: 600; color: #334155;
+    cursor: pointer; user-select: none; margin-top: -2px;
+  }
+  .remember-row input[type="checkbox"] {
+    width: 16px; height: 16px; accent-color: var(--wa-header); cursor: pointer;
+  }
   .inp {
     width: 100%; padding: 11px 12px;
     border: 1.5px solid #cbd5e1; border-radius: 11px;
@@ -793,6 +801,20 @@
         <label for="inp-target">Kode Tujuan</label>
         <input type="password" id="inp-target" class="inp" placeholder="Masukkan Kode Tujuan Dashboard" autocomplete="off">
       </div>
+      <div class="field-group">
+        <label for="inp-target">Kode Tujuan</label>
+        <input type="password" id="inp-target" class="inp" placeholder="Masukkan Kode Tujuan Dashboard" autocomplete="off">
+      </div>
+
+      <!-- KOTAK CENTANG INGAT SAYA 24 JAM -->
+      <label class="remember-row" for="chk-remember-24h">
+        <input type="checkbox" id="chk-remember-24h" checked>
+        <span>Ingat saya selama 24 jam</span>
+      </label>
+
+      <button class="btn primary" id="btnLogin" onclick="prosesLogin()">
+        <i class="material-icons-round">login</i> Masuk Ruang Chat
+      </button>
       <button class="btn primary" id="btnLogin" onclick="prosesLogin()">
         <i class="material-icons-round">login</i> Masuk Ruang Chat
       </button>
@@ -1769,53 +1791,70 @@
     }
   }
 
-  async function prosesLogin() {
-    const pass = $('inp-pass').value.trim();
-    const target = $('inp-target').value.trim();
-    if (!pass || !target) return toast('⚠️ Isi password dan kode tujuan!');
+  async function prosesLogin(isAutoLogin = false) {
+  const pass = $('inp-pass').value.trim();
+  const target = $('inp-target').value.trim();
+  const remember24h = $('chk-remember-24h').checked; // Baca status centang
 
-    const btn = $('btnLogin');
-    btn.disabled = true;
-    toast('⏳ Memverifikasi akses...');
+  if (!pass || !target) return toast('⚠️ Isi password dan kode tujuan!');
 
-    try {
-      await pastikanConfig();
-      const cfg = (await db.ref('private_chat/config').once('value')).val() || {};
-      configData = cfg;
+  const btn = $('btnLogin');
+  btn.disabled = true;
+  if (!isAutoLogin) toast('⏳ Memverifikasi akses...');
 
-      if (target !== String(cfg.target_room_code || '')) {
-        btn.disabled = false;
-        return toast('❌ Kode tujuan tidak sesuai!');
-      }
+  try {
+    await pastikanConfig();
+    const cfg = (await db.ref('private_chat/config').once('value')).val() || {};
+    configData = cfg;
 
-      if (pass === String(cfg.admin_code || '')) {
-        role = 'admin';
-        myPhone = 'ADMIN';
-        myName = 'Admin Layanan';
-        bukaDashboardAdmin();
-        btn.disabled = false;
-        return;
-      }
-
-      const phoneKey = normPhone(pass);
-      const userObj = (cfg.registered_phones || {})[phoneKey];
-      if (userObj && userObj.aktif !== false) {
-        role = 'user';
-        myPhone = phoneKey;
-        myName = userObj.nama || phoneKey;
-        await bukaChatUser(phoneKey, myName);
-      } else {
-        toast('❌ Nomor telepon tidak terdaftar atau dinonaktifkan.');
-      }
-    } catch (e) {
-      toast('⚠️ Gagal terhubung ke server Firebase.');
+    if (target !== String(cfg.target_room_code || '')) {
+      hapusSesiLokal();
+      btn.disabled = false;
+      return toast('❌ Kode tujuan tidak sesuai!');
     }
-    btn.disabled = false;
-  }
 
-  ['inp-pass', 'inp-target'].forEach(id => {
-    $(id).addEventListener('keydown', e => { if (e.key === 'Enter') prosesLogin(); });
-  });
+    if (pass === String(cfg.admin_code || '')) {
+      if (remember24h) simpanSesiLokal(pass, target);
+      else hapusSesiLokal();
+
+      role = 'admin';
+      myPhone = 'ADMIN';
+      myName = 'Admin Layanan';
+      bukaDashboardAdmin();
+      btn.disabled = false;
+      return;
+    }
+
+    const phoneKey = normPhone(pass);
+    const userObj = (cfg.registered_phones || {})[phoneKey];
+    if (userObj && userObj.aktif !== false) {
+      if (remember24h) simpanSesiLokal(pass, target);
+      else hapusSesiLokal();
+
+      role = 'user';
+      myPhone = phoneKey;
+      myName = userObj.nama || phoneKey;
+      await bukaChatUser(phoneKey, myName);
+    } else {
+      hapusSesiLokal();
+      toast('❌ Nomor telepon tidak terdaftar atau dinonaktifkan.');
+    }
+  } catch (e) {
+    toast('⚠️ Gagal terhubung ke server Firebase.');
+  }
+  btn.disabled = false;
+}
+
+// Auto-login otomatis saat halaman dibuka kembali dalam 24 jam
+(function cekAutoLogin24Jam() {
+  const saved = bacaSesiLokal();
+  if (saved) {
+    $('inp-pass').value = saved.pass;
+    $('inp-target').value = saved.target;
+    $('chk-remember-24h').checked = true;
+    prosesLogin(true);
+  }
+})();
 
   /* ── DASHBOARD ADMIN ── */
   function bukaDashboardAdmin() {
