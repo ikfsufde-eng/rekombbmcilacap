@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   :root {
     --navy: #0b1f4d;
@@ -20,11 +21,13 @@
     --wa-bubble-me: #d9fdd3;
     --wa-bubble-them: #ffffff;
     --wa-bg: #efeae2;
+    --wa-tick-gray: #8696a0;
     --wa-tick-blue: #53bdeb;
     --line: #e9edef;
     --text: #111b21;
     --muted: #667781;
     --red: #e11d48;
+    --chat-font-size: 0.9rem;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -97,27 +100,60 @@
     flex-shrink: 0;
     background: var(--wa-header);
     color: #fff;
-    padding: calc(9px + env(safe-area-inset-top)) 14px 9px;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: calc(9px + env(safe-area-inset-top)) 12px 9px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     box-shadow: 0 1px 4px rgba(0,0,0,0.18); z-index: 12;
   }
   .icon-btn {
-    width: 36px; height: 36px; border-radius: 50%;
+    width: 35px; height: 35px; border-radius: 50%;
     border: 0;
     background: rgba(255,255,255,0.14); color: #fff;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; flex-shrink: 0; transition: background 0.15s;
   }
   .icon-btn:hover { background: rgba(255,255,255,0.24); }
+  .icon-btn.active-pill { background: #fff; color: var(--wa-header); }
   .avatar-head {
     width: 40px; height: 40px; border-radius: 50%;
     background: #dfe5e7; color: #54656f;
     display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 0.9rem; flex-shrink: 0;
+    font-weight: 800; font-size: 0.9rem; flex-shrink: 0; position: relative;
   }
-  .online-dot {
+  .status-dot {
     display: inline-block; width: 7px; height: 7px;
-    border-radius: 50%; background: #4ade80; margin-right: 4px;
+    border-radius: 50%; margin-right: 4px; vertical-align: middle;
+  }
+  .status-dot.online { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+  .status-dot.offline { background: #cbd5e1; }
+
+  /* Popover Pengaturan Ukuran Huruf */
+  .font-drawer {
+    flex-shrink: 0;
+    background: #fff;
+    border-bottom: 1px solid #d1d7db;
+    padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    z-index: 11;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  }
+  .font-size-pills {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .f-pill {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: var(--text);
+    border-radius: 9px;
+    padding: 5px 11px;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .f-pill.active {
+    background: var(--wa-header);
+    border-color: var(--wa-header);
+    color: #fff;
   }
 
   /* Banner Izin Notifikasi */
@@ -180,7 +216,15 @@
     background: #dfe5e7; color: #54656f;
     display: flex; align-items: center; justify-content: center;
     font-weight: 800; font-size: 0.95rem; flex-shrink: 0;
+    position: relative;
   }
+  .avatar-presence-dot {
+    position: absolute; bottom: 1px; right: 1px;
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid #fff;
+    background: #94a3b8;
+  }
+  .avatar-presence-dot.online { background: #22c55e; }
   .room-info { flex: 1; min-width: 0; }
   .room-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .room-name { font-size: 0.9rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -227,15 +271,20 @@
     margin: 8px 0;
   }
 
-  /* Bubble Chat dengan Ekor Khas WhatsApp */
+  /* Bubble Chat dengan Ukuran Huruf Dinamis (--chat-font-size) */
   .bubble {
     position: relative;
-    max-width: min(78%, 480px);
+    max-width: min(82%, 500px);
     padding: 7px 10px 6px 11px;
     border-radius: 8px;
-    font-size: 0.86rem; line-height: 1.44;
+    font-size: var(--chat-font-size);
+    line-height: 1.45;
     word-break: break-word; white-space: pre-wrap;
     box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+    transition: background 0.15s;
+  }
+  .bubble.editing-highlight {
+    outline: 2px solid var(--wa-green);
   }
   .bubble.me {
     align-self: flex-end;
@@ -264,7 +313,36 @@
     border-left: 8px solid transparent;
   }
 
-  /* Link Aktif di dalam Bubble Chat (Admin & User) */
+  /* Floating Action Bar (Edit & Hapus Pesan Tertentu) */
+  .bubble-actions {
+    position: absolute;
+    top: -11px;
+    display: none;
+    align-items: center;
+    gap: 2px;
+    background: #ffffff;
+    border: 1px solid #d1d7db;
+    border-radius: 999px;
+    padding: 2px 5px;
+    box-shadow: 0 2px 6px rgba(11, 20, 26, 0.16);
+    z-index: 5;
+  }
+  .bubble.me .bubble-actions { left: -6px; }
+  .bubble.them .bubble-actions { right: -6px; }
+  .bubble:hover .bubble-actions,
+  .bubble.show-actions .bubble-actions {
+    display: flex;
+  }
+  .msg-act-btn {
+    border: 0; background: transparent;
+    width: 24px; height: 24px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; color: #54656f; transition: background 0.12s, color 0.12s;
+  }
+  .msg-act-btn:hover { background: #f0f2f5; color: var(--navy); }
+  .msg-act-btn.del:hover { background: #ffe4e6; color: var(--red); }
+
+  /* Link Aktif di dalam Bubble Chat */
   .chat-link {
     color: #0369a1 !important;
     text-decoration: underline !important;
@@ -274,9 +352,7 @@
     position: relative;
     z-index: 2;
   }
-  .chat-link:hover {
-    color: #075985 !important;
-  }
+  .chat-link:hover { color: #075985 !important; }
 
   /* Gambar di dalam Bubble Chat */
   .bubble-img-wrap {
@@ -292,6 +368,43 @@
     max-height: 270px;
     width: auto;
     object-fit: cover;
+  }
+
+  /* Kartu Dokumen (PDF, Word, Excel) di dalam Bubble Chat */
+  .doc-card {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(11, 20, 26, 0.055);
+    border: 1px solid rgba(11, 20, 26, 0.08);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 4px;
+    min-width: 225px; max-width: 100%;
+    text-decoration: none; color: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .doc-card:hover { background: rgba(11, 20, 26, 0.11); }
+  .doc-badge {
+    width: 38px; height: 42px; border-radius: 7px;
+    color: #fff; font-weight: 800; font-size: 0.68rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex-shrink: 0; letter-spacing: 0.4px;
+  }
+  .doc-badge.pdf { background: #dc2626; }
+  .doc-badge.word { background: #2563eb; }
+  .doc-badge.excel { background: #16a34a; }
+  .doc-badge.other { background: #475569; }
+  .doc-info { flex: 1; min-width: 0; }
+  .doc-name {
+    font-size: 0.82rem; font-weight: 700; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .doc-meta { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+  .doc-dl-icon {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1px solid rgba(11, 20, 26, 0.16);
+    display: flex; align-items: center; justify-content: center;
+    color: #54656f; flex-shrink: 0; background: rgba(255,255,255,0.65);
   }
 
   /* Voice Note Player di dalam Bubble Chat */
@@ -313,42 +426,51 @@
     outline: none;
   }
 
+  /* Meta Waktu & 3 Tingkat Status Centang (✓ offline, ✓✓ online belum dibaca, ✓✓ biru dibaca) */
   .bubble-meta {
-    display: flex; align-items: center; justify-content: flex-end; gap: 3px;
-    font-size: 0.64rem; color: var(--muted);
-    margin-top: 2px; line-height: 1;
+    display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+    font-size: 0.65rem; color: var(--muted);
+    margin-top: 3px; line-height: 1;
   }
-  .tick-icon { font-size: 14px; color: var(--wa-tick-blue); }
+  .edited-tag { font-style: italic; opacity: 0.85; }
+  .tick-icon { font-size: 15px; transition: color 0.2s; }
+  .tick-icon.sent-offline { color: var(--wa-tick-gray); }
+  .tick-icon.delivered-online { color: var(--wa-tick-gray); }
+  .tick-icon.read-blue { color: var(--wa-tick-blue); }
 
-  /* Preview Gambar Sebelum Dikirim */
-  .img-preview-bar {
+  /* Preview Lampiran (Gambar / Dokumen / Mode Edit Pesan) */
+  .attach-preview-bar {
     flex-shrink: 0;
     background: #e9edef;
     border-top: 1px solid #d1d7db;
-    padding: 10px 14px;
+    padding: 9px 14px;
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
-  .img-preview-bar img {
-    height: 64px; width: 64px; object-fit: cover;
+  .attach-preview-bar.edit-mode {
+    background: #ecfdf5;
+    border-top: 2px solid var(--wa-green);
+  }
+  .attach-preview-bar img {
+    height: 58px; width: 58px; object-fit: cover;
     border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;
   }
 
   /* Input Bar WhatsApp + Bar Rekaman Voice Note */
   .input-bar {
-    flex-shrink: 0; display: flex; align-items: center; gap: 8px;
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    flex-shrink: 0; display: flex; align-items: center; gap: 5px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
     background: var(--wa-panel-header);
   }
   .attach-btn {
-    width: 40px; height: 40px; border-radius: 50%; border: 0;
+    width: 38px; height: 38px; border-radius: 50%; border: 0;
     background: transparent; color: #54656f;
     display: flex; align-items: center; justify-content: center;
     cursor: pointer; flex-shrink: 0; transition: background 0.15s;
   }
   .attach-btn:hover { background: rgba(0,0,0,0.06); }
   .input-bar input[type="text"] {
-    flex: 1; padding: 10px 15px; border: 0; border-radius: 22px;
-    font-size: 0.9rem; font-family: inherit; background: #fff; color: var(--text);
+    flex: 1; min-width: 0; padding: 10px 14px; border: 0; border-radius: 22px;
+    font-size: var(--chat-font-size); font-family: inherit; background: #fff; color: var(--text);
   }
   .input-bar input[type="text"]:focus { outline: none; }
   .send-btn {
@@ -377,23 +499,100 @@
     50% { opacity: 0.35; transform: scale(0.8); }
   }
 
-  /* Lightbox Lihat Gambar Full */
+  /* ── LIGHTBOX PREVIEW GAMBAR DENGAN ZOOM IN / OUT & PAN ── */
   .lightbox {
     position: fixed; inset: 0; z-index: 250;
-    background: rgba(11, 20, 26, 0.94);
+    background: rgba(11, 20, 26, 0.96);
     display: flex; flex-direction: column;
+    user-select: none;
   }
   .lightbox-top {
-    padding: 12px 16px;
-    display: flex; justify-content: space-between; align-items: center;
-    color: #fff;
+    padding: 10px 14px;
+    background: rgba(0,0,0,0.55);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    color: #fff; z-index: 2; flex-wrap: wrap;
+  }
+  .zoom-controls {
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(255,255,255,0.12);
+    padding: 4px 8px; border-radius: 999px;
+  }
+  .zoom-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem; font-weight: 700; min-width: 44px; text-align: center;
   }
   .lightbox-body {
     flex: 1; display: flex; align-items: center; justify-content: center;
-    padding: 16px; overflow: hidden;
+    padding: 16px; overflow: hidden; position: relative;
+    touch-action: none;
   }
   .lightbox-body img {
-    max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px;
+    max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px;
+    transform-origin: center center;
+    transition: transform 0.12s ease-out;
+    cursor: grab;
+  }
+  .lightbox-body img.dragging {
+    transition: none;
+    cursor: grabbing;
+  }
+
+  /* ── MODAL PREVIEW PDF LENGKAP (HALAMAN, ZOOM, ROTATE, PRINT, DOWNLOAD) ── */
+  .pdf-modal {
+    position: fixed; inset: 0; z-index: 260;
+    background: #1e293b;
+    display: flex; flex-direction: column;
+  }
+  .pdf-toolbar {
+    flex-shrink: 0;
+    background: #0f172a;
+    color: #fff;
+    padding: 8px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  .pdf-title-group {
+    display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 240px;
+  }
+  .pdf-title-group span {
+    font-size: 0.82rem; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pdf-controls-row {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .pdf-page-box {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.1);
+    padding: 3px 8px; border-radius: 8px;
+    font-size: 0.76rem; font-weight: 700;
+  }
+  .pdf-page-box input {
+    width: 38px; text-align: center;
+    border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(0,0,0,0.3); color: #fff;
+    border-radius: 5px; padding: 2px 4px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.75rem;
+  }
+  .pdf-canvas-viewport {
+    flex: 1;
+    overflow: auto;
+    background: #334155;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 12px;
+    gap: 14px;
+  }
+  .pdf-canvas-wrap {
+    background: #fff;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .pdf-canvas-wrap canvas {
+    display: block;
   }
 
   .workspace.user-mode .sidebar { display: none !important; }
@@ -448,34 +647,53 @@
 <!-- ═══ 2. DASHBOARD CHAT ALA WHATSAPP ═══ -->
 <div id="chat-app" class="chat-app" hidden>
   <header class="topbar">
-    <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+    <div style="display:flex; align-items:center; gap:9px; min-width:0;">
       <button class="icon-btn" id="btnBackList" onclick="kembaliKeList()" hidden title="Kembali ke Daftar Chat">
         <i class="material-icons-round">arrow_back</i>
       </button>
       <div class="avatar-head" id="head-avatar"><i class="material-icons-round">support_agent</i></div>
       <div style="min-width:0;">
-        <h3 id="head-title" style="font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Ruang Chat</h3>
-        <small id="head-sub" style="font-size:0.72rem; opacity:0.92; display:block;"><span class="online-dot"></span>Online</small>
+        <h3 id="head-title" style="font-size:0.94rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Ruang Chat</h3>
+        <small id="head-sub" style="font-size:0.71rem; opacity:0.94; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+          <span class="status-dot online"></span>Online
+        </small>
       </div>
     </div>
-    <div style="display:flex; align-items:center; gap:6px;">
-      <button class="icon-btn" id="btnClearRoom" onclick="bersihkanRoomAktif()" hidden title="Bersihkan Obrolan Kontak Ini">
-        <i class="material-icons-round">cleaning_services</i>
+    <div style="display:flex; align-items:center; gap:5px;">
+      <button class="icon-btn" id="btnFontSize" onclick="toggleFontDrawer()" title="Atur Besar Kecil Huruf">
+        <i class="material-icons-round" style="font-size:19px;">format_size</i>
+      </button>
+      <button class="icon-btn" id="btnClearRoom" onclick="bersihkanRoomAktif()" hidden title="Bersihkan Semua Obrolan Kontak Ini">
+        <i class="material-icons-round" style="font-size:19px;">cleaning_services</i>
       </button>
       <button class="icon-btn" id="btnSoundToggle" onclick="toggleSound()" title="Suara Notifikasi">
-        <i class="material-icons-round" id="icon-sound">volume_up</i>
+        <i class="material-icons-round" id="icon-sound" style="font-size:19px;">volume_up</i>
       </button>
       <button class="icon-btn" id="btnNotifPerm" onclick="mintaIzinNotif()" title="Aktifkan Pop-up Notifikasi Layar">
-        <i class="material-icons-round">notifications_active</i>
+        <i class="material-icons-round" style="font-size:19px;">notifications_active</i>
       </button>
       <button class="icon-btn" id="btnConfig" onclick="toggleConfig()" hidden title="Konfigurasi Nomor, Kode & Pembersihan">
-        <i class="material-icons-round">settings</i>
+        <i class="material-icons-round" style="font-size:19px;">settings</i>
       </button>
       <button class="icon-btn" onclick="keluarChat()" title="Keluar & Kunci">
-        <i class="material-icons-round">logout</i>
+        <i class="material-icons-round" style="font-size:19px;">logout</i>
       </button>
     </div>
   </header>
+
+  <!-- PANEL PENGATURAN UKURAN HURUF -->
+  <div id="font-drawer" class="font-drawer" hidden>
+    <div style="display:flex; align-items:center; gap:7px; font-size:0.8rem; font-weight:700; color:var(--navy);">
+      <i class="material-icons-round" style="font-size:19px; color:var(--wa-header);">text_fields</i>
+      <span>Ukuran Huruf Obrolan:</span>
+    </div>
+    <div class="font-size-pills">
+      <button type="button" class="f-pill" data-size="0.81rem" style="font-size:0.74rem;" onclick="setChatFontSize('0.81rem')">Kecil</button>
+      <button type="button" class="f-pill" data-size="0.9rem" style="font-size:0.8rem;" onclick="setChatFontSize('0.9rem')">Normal</button>
+      <button type="button" class="f-pill" data-size="1.04rem" style="font-size:0.88rem;" onclick="setChatFontSize('1.04rem')">Besar</button>
+      <button type="button" class="f-pill" data-size="1.18rem" style="font-size:0.96rem;" onclick="setChatFontSize('1.18rem')">Ekstra</button>
+    </div>
+  </div>
 
   <!-- STRIP NOTIFIKASI BROWSER -->
   <div id="notif-strip" class="notif-strip" hidden>
@@ -538,8 +756,8 @@
                 <i class="material-icons-round" style="font-size:16px;">check</i> Atur
               </button>
             </div>
-            <small id="cfg-clean-info" style="display:block; margin-top:5px; font-size:0.71rem; color:#64748b;">
-              Pesan lama (termasuk foto &amp; voice note) akan dibersihkan otomatis saat Admin membuka dashboard.
+            <small style="display:block; margin-top:5px; font-size:0.71rem; color:#64748b;">
+              Pesan lama (foto, dokumen, &amp; voice note) dibersihkan otomatis saat Admin membuka dashboard.
             </small>
           </div>
         </div>
@@ -566,21 +784,36 @@
       <div id="no-selected" class="no-selected">
         <i class="material-icons-round" style="font-size:64px; color:#aebac1;">chat</i>
         <h3>Ruang Komunikasi Admin</h3>
-        <p>Pilih salah satu kontak user di sebelah kiri untuk mulai membalas pesan, mengirim gambar, atau voice note.</p>
+        <p>Pilih salah satu kontak user di sebelah kiri untuk mulai membalas pesan, mengirim gambar, dokumen PDF/Word/Excel, atau voice note.</p>
       </div>
 
       <div id="messages" class="messages" hidden></div>
 
-      <!-- PREVIEW GAMBAR SEBELUM DIKIRIM -->
-      <div id="img-preview-bar" class="img-preview-bar" hidden>
-        <div style="display:flex; align-items:center; gap:10px;">
-          <img id="img-preview-thumb" src="" alt="Preview">
-          <div>
-            <strong style="font-size:0.8rem; display:block;">Siap mengirim gambar</strong>
-            <small id="img-preview-size" style="font-size:0.7rem; color:#64748b;">Terkompresi otomatis</small>
+      <!-- BANNER MODE EDIT PESAN -->
+      <div id="edit-preview-bar" class="attach-preview-bar edit-mode" hidden>
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <i class="material-icons-round" style="color:var(--wa-header); font-size:22px;">edit</i>
+          <div style="min-width:0;">
+            <strong style="font-size:0.78rem; color:var(--wa-header); display:block;">Sedang mengedit pesan</strong>
+            <small id="edit-preview-old" style="font-size:0.72rem; color:#475569; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></small>
           </div>
         </div>
-        <button type="button" class="btn secondary sm" onclick="batalGambar()" style="color:#e11d48;">
+        <button type="button" class="btn secondary sm" onclick="batalEditPesan()" style="color:#e11d48; flex-shrink:0;">
+          <i class="material-icons-round" style="font-size:16px;">close</i> Batal
+        </button>
+      </div>
+
+      <!-- PREVIEW GAMBAR ATAU DOKUMEN SEBELUM DIKIRIM -->
+      <div id="attach-preview-bar" class="attach-preview-bar" hidden>
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <img id="img-preview-thumb" src="" alt="Preview" hidden>
+          <div id="doc-preview-badge" class="doc-badge pdf" hidden>PDF</div>
+          <div style="min-width:0;">
+            <strong id="attach-preview-title" style="font-size:0.8rem; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Siap mengirim lampiran</strong>
+            <small id="attach-preview-size" style="font-size:0.7rem; color:#64748b;">Terkompresi otomatis</small>
+          </div>
+        </div>
+        <button type="button" class="btn secondary sm" onclick="batalLampiran()" style="color:#e11d48; flex-shrink:0;">
           <i class="material-icons-round" style="font-size:16px;">close</i> Batal
         </button>
       </div>
@@ -602,34 +835,106 @@
       <!-- INPUT BAR CHAT -->
       <form id="input-bar" class="input-bar" onsubmit="kirimPesan(event)" hidden>
         <input type="file" id="inp-image" accept="image/*" hidden onchange="pilihGambar(event)">
-        <button type="button" class="attach-btn" onclick="$('inp-image').click()" title="Kirim Gambar / Foto">
-          <i class="material-icons-round" style="font-size:24px;">add_photo_alternate</i>
+        <input type="file" id="inp-doc" accept=".pdf,.doc,.docx,.xls,.xlsx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="pilihDokumen(event)">
+        <button type="button" id="btnPickImg" class="attach-btn" onclick="$('inp-image').click()" title="Kirim Gambar / Foto">
+          <i class="material-icons-round" style="font-size:23px;">add_photo_alternate</i>
+        </button>
+        <button type="button" id="btnPickDoc" class="attach-btn" onclick="$('inp-doc').click()" title="Kirim Dokumen (PDF, Word, Excel)">
+          <i class="material-icons-round" style="font-size:23px;">attach_file</i>
         </button>
         <input type="text" id="msg-input" placeholder="Ketik pesan..." autocomplete="off" oninput="updateTombolKirim()">
         <button type="button" id="btnMic" class="send-btn" onclick="mulaiRekamVN()" title="Rekam Voice Note">
           <i class="material-icons-round">mic</i>
         </button>
         <button type="submit" id="btnSendMsg" class="send-btn" hidden aria-label="Kirim">
-          <i class="material-icons-round">send</i>
+          <i class="material-icons-round" id="icon-send-btn">send</i>
         </button>
       </form>
     </section>
   </div>
 </div>
 
-<!-- LIGHTBOX PREVIEW GAMBAR FULL -->
+<!-- LIGHTBOX PREVIEW GAMBAR FULL DENGAN ZOOM IN / ZOOM OUT -->
 <div id="lightbox" class="lightbox" hidden onclick="tutupLightbox()">
   <div class="lightbox-top" onclick="event.stopPropagation()">
-    <span style="font-size:0.85rem; font-weight:700;">Pratinjau Gambar</span>
-    <div style="display:flex; gap:8px;">
+    <div class="zoom-controls">
+      <button type="button" class="icon-btn" style="width:30px;height:30px;" onclick="ubahZoom(-0.35)" title="Zoom Out (-)">
+        <i class="material-icons-round" style="font-size:18px;">zoom_out</i>
+      </button>
+      <span id="zoom-level" class="zoom-label">100%</span>
+      <button type="button" class="icon-btn" style="width:30px;height:30px;" onclick="ubahZoom(0.35)" title="Zoom In (+)">
+        <i class="material-icons-round" style="font-size:18px;">zoom_in</i>
+      </button>
+      <button type="button" class="icon-btn" style="width:30px;height:30px;" onclick="resetZoom()" title="Reset Ukuran">
+        <i class="material-icons-round" style="font-size:17px;">restart_alt</i>
+      </button>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
       <a id="lightbox-download" href="#" download="gambar-chat.jpg" class="btn primary sm" style="text-decoration:none;">
         <i class="material-icons-round" style="font-size:16px;">download</i> Unduh
       </a>
-      <button type="button" class="icon-btn" onclick="tutupLightbox()"><i class="material-icons-round">close</i></button>
+      <button type="button" class="icon-btn" onclick="tutupLightbox()" title="Tutup"><i class="material-icons-round">close</i></button>
     </div>
   </div>
-  <div class="lightbox-body">
-    <img id="lightbox-img" src="" alt="Gambar Penuh">
+  <div class="lightbox-body" id="lightbox-stage">
+    <img id="lightbox-img" src="" alt="Gambar Penuh" onclick="event.stopPropagation()">
+  </div>
+</div>
+
+<!-- MODAL PREVIEW PDF LENGKAP -->
+<div id="pdf-modal" class="pdf-modal" hidden>
+  <div class="pdf-toolbar">
+    <div class="pdf-title-group">
+      <i class="material-icons-round" style="color:#f87171;">picture_as_pdf</i>
+      <span id="pdf-doc-title">Dokumen.pdf</span>
+    </div>
+
+    <div class="pdf-controls-row">
+      <!-- Navigasi Halaman -->
+      <div class="pdf-page-box">
+        <button type="button" class="icon-btn" style="width:26px;height:26px;" onclick="pdfPrevPage()" title="Halaman Sebelumnya">
+          <i class="material-icons-round" style="font-size:17px;">chevron_left</i>
+        </button>
+        <span>Hal</span>
+        <input type="number" id="pdf-page-num" value="1" min="1" onchange="pdfJumpPage(this.value)">
+        <span>/ <span id="pdf-page-count">1</span></span>
+        <button type="button" class="icon-btn" style="width:26px;height:26px;" onclick="pdfNextPage()" title="Halaman Berikutnya">
+          <i class="material-icons-round" style="font-size:17px;">chevron_right</i>
+        </button>
+      </div>
+
+      <!-- Zoom PDF -->
+      <div class="zoom-controls" style="padding:2px 6px;">
+        <button type="button" class="icon-btn" style="width:26px;height:26px;" onclick="pdfUbahZoom(-0.2)" title="Perkecil PDF">
+          <i class="material-icons-round" style="font-size:16px;">remove</i>
+        </button>
+        <span id="pdf-zoom-label" class="zoom-label" style="min-width:40px;">100%</span>
+        <button type="button" class="icon-btn" style="width:26px;height:26px;" onclick="pdfUbahZoom(0.2)" title="Perbesar PDF">
+          <i class="material-icons-round" style="font-size:16px;">add</i>
+        </button>
+      </div>
+
+      <!-- Rotate, Print, Download, Close -->
+      <button type="button" class="icon-btn" style="width:32px;height:32px;" onclick="pdfPutar()" title="Putar 90°">
+        <i class="material-icons-round" style="font-size:17px;">rotate_right</i>
+      </button>
+      <button type="button" class="icon-btn" style="width:32px;height:32px;" onclick="pdfCetak()" title="Cetak PDF">
+        <i class="material-icons-round" style="font-size:17px;">print</i>
+      </button>
+      <a id="pdf-download-btn" href="#" download="dokumen.pdf" class="btn primary sm" style="text-decoration:none; padding:6px 10px;">
+        <i class="material-icons-round" style="font-size:15px;">download</i> Unduh
+      </a>
+      <button type="button" class="icon-btn" style="width:32px;height:32px; background:rgba(225,29,72,0.85);" onclick="tutupPdfViewer()" title="Tutup Preview PDF">
+        <i class="material-icons-round" style="font-size:18px;">close</i>
+      </button>
+    </div>
+  </div>
+
+  <div class="pdf-canvas-viewport" id="pdf-viewport">
+    <div id="pdf-loading-info" style="color:#e2e8f0; font-size:0.85rem; padding:24px;">⏳ Memuat dokumen PDF...</div>
+    <div class="pdf-canvas-wrap" id="pdf-canvas-wrap" hidden>
+      <canvas id="pdf-render-canvas"></canvas>
+    </div>
   </div>
 </div>
 
@@ -642,6 +947,9 @@
   if (typeof firebase !== 'undefined' && !firebase.apps.length) {
     firebase.initializeApp(FIREBASE_CONFIG);
   }
+  if (typeof pdfjsLib !== 'undefined') {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
 
   const $ = id => document.getElementById(id);
   const db = firebase.database();
@@ -649,6 +957,7 @@
   const DEFAULT_ADMIN_CODE = 'ADMIN2026';
   const DEFAULT_TARGET_CODE = 'CILACAP99';
   const BASE_TITLE = 'Ruang Komunikasi Pribadi · Fuel Star W.A';
+  const FONT_STORAGE_KEY = 'fuelstar_chat_font_size';
 
   let role = null;           // 'admin' | 'user'
   let myPhone = null;
@@ -656,11 +965,18 @@
   let activeRoom = null;
   let roomsData = {};
   let phonesData = {};
+  let presenceData = { admin: {}, users: {} };
   let configData = { admin_code: DEFAULT_ADMIN_CODE, target_room_code: DEFAULT_TARGET_CODE, auto_clean_days: 0 };
   let msgRef = null;
   let globalRoomsRef = null;
+  let presenceRef = null;
+  let myPresenceRef = null;
   let soundOn = true;
   let pendingImageBase64 = null;
+  let pendingDoc = null;     // { name, sizeStr, ext, dataUrl }
+  let editingMsgId = null;
+  let editingMsgData = null;
+  let messagesMap = {};
   let lastRenderedDate = '';
   let initialLoadDone = false;
 
@@ -671,6 +987,44 @@
   let recSeconds = 0;
   let recStream = null;
   let shouldSendRec = false;
+
+  // Variabel Lightbox Zoom & Pan
+  let lbScale = 1;
+  let lbX = 0;
+  let lbY = 0;
+  let isDraggingImg = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+
+  // Variabel PDF Viewer Lengkap
+  let pdfDocInstance = null;
+  let pdfPageNum = 1;
+  let pdfTotalPages = 1;
+  let pdfScale = 1.1;
+  let pdfRotation = 0;
+  let pdfCurrentDataUrl = '';
+  let pdfRenderTask = null;
+
+  // ── PENGATURAN UKURAN HURUF OBROLAN ──
+  function setChatFontSize(sizeVal) {
+    document.documentElement.style.setProperty('--chat-font-size', sizeVal);
+    try { localStorage.setItem(FONT_STORAGE_KEY, sizeVal); } catch (e) {}
+    document.querySelectorAll('.f-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.size === sizeVal);
+    });
+  }
+
+  function toggleFontDrawer() {
+    const d = $('font-drawer');
+    d.hidden = !d.hidden;
+    $('btnFontSize').classList.toggle('active-pill', !d.hidden);
+  }
+
+  (function initFontPreference() {
+    let saved = '0.9rem';
+    try { saved = localStorage.getItem(FONT_STORAGE_KEY) || '0.9rem'; } catch (e) {}
+    setChatFontSize(saved);
+  })();
 
   // ── TOAST & AUDIO NOTIFIKASI ──
   let toastTimer;
@@ -744,8 +1098,135 @@
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) document.title = BASE_TITLE;
+    if (!document.hidden) {
+      document.title = BASE_TITLE;
+      if (activeRoom) tandaiPesanLawanTerbaca(activeRoom);
+    }
   });
+
+  // ── SISTEM PRESENCE ONLINE / OFFLINE REAL-TIME ──
+  function mulaiPresence(userRole, phoneKey) {
+    hentikansPresence();
+    const path = userRole === 'admin'
+      ? 'private_chat/presence/admin'
+      : `private_chat/presence/users/${phoneKey}`;
+    myPresenceRef = db.ref(path);
+
+    db.ref('.info/connected').on('value', snap => {
+      if (snap.val() === true && myPresenceRef) {
+        myPresenceRef.onDisconnect().set({
+          online: false,
+          last_seen: firebase.database.ServerValue.TIMESTAMP
+        });
+        myPresenceRef.set({
+          online: true,
+          last_seen: firebase.database.ServerValue.TIMESTAMP
+        });
+      }
+    });
+
+    presenceRef = db.ref('private_chat/presence');
+    presenceRef.on('value', snap => {
+      presenceData = snap.val() || { admin: {}, users: {} };
+      perbaruiHeaderStatus();
+      if (role === 'admin') renderRoomList();
+      // Jika lawan baru saja online, naikkan status pesan kita yang masih 'sent' (1 centang) menjadi 'delivered' (2 centang abu-abu)
+      if (activeRoom && isLawanOnline(activeRoom)) {
+        tandaiPesanTerkirimJadiDelivered(activeRoom);
+      }
+    });
+  }
+
+  function hentikansPresence() {
+    db.ref('.info/connected').off();
+    if (myPresenceRef) {
+      myPresenceRef.set({ online: false, last_seen: Date.now() }).catch(() => {});
+      myPresenceRef = null;
+    }
+    if (presenceRef) {
+      presenceRef.off();
+      presenceRef = null;
+    }
+  }
+
+  function isLawanOnline(phone) {
+    if (role === 'admin') {
+      const u = (presenceData.users || {})[phone] || {};
+      return u.online === true;
+    } else {
+      const a = presenceData.admin || {};
+      return a.online === true;
+    }
+  }
+
+  function formatLastSeen(ts) {
+    if (!ts) return 'Offline';
+    const d = new Date(ts);
+    const jam = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    const today = new Date();
+    if (d.toDateString() === today.toDateString()) return `Offline · terakhir aktif ${jam}`;
+    const tgl = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    return `Offline · terakhir aktif ${tgl} ${jam}`;
+  }
+
+  function perbaruiHeaderStatus() {
+    if (!role) return;
+    if (role === 'admin') {
+      if (!activeRoom) {
+        $('head-sub').innerHTML = `<span class="status-dot online"></span>Online · Kode: ${configData.target_room_code}`;
+        return;
+      }
+      const u = (presenceData.users || {})[activeRoom] || {};
+      if (u.online === true) {
+        $('head-sub').innerHTML = `<span class="status-dot online"></span>Online · +${activeRoom}`;
+      } else {
+        $('head-sub').innerHTML = `<span class="status-dot offline"></span>${formatLastSeen(u.last_seen)}`;
+      }
+    } else {
+      const a = presenceData.admin || {};
+      if (a.online === true) {
+        $('head-sub').innerHTML = `<span class="status-dot online"></span>Admin Online · ${myName}`;
+      } else {
+        $('head-sub').innerHTML = `<span class="status-dot offline"></span>Admin ${formatLastSeen(a.last_seen)}`;
+      }
+    }
+  }
+
+  // Tandai pesan saya yang masih status 'sent' menjadi 'delivered' saat penerima online
+  async function tandaiPesanTerkirimJadiDelivered(phone) {
+    const updates = {};
+    Object.keys(messagesMap).forEach(msgId => {
+      const m = messagesMap[msgId];
+      if (!m) return;
+      const isMe = (role === 'admin' && m.sender === 'admin') || (role === 'user' && m.sender === 'user');
+      if (isMe && !m.read && m.status !== 'delivered') {
+        updates[`${msgId}/status`] = 'delivered';
+      }
+    });
+    if (Object.keys(updates).length > 0) {
+      await db.ref(`private_chat/rooms/${phone}/messages`).update(updates).catch(() => {});
+    }
+  }
+
+  // Tandai pesan lawan bicara menjadi 'read: true' saat ruang obrolan dibuka & tab aktif
+  async function tandaiPesanLawanTerbaca(phone) {
+    if (document.hidden || !phone || !role) return;
+    const updates = {};
+    Object.keys(messagesMap).forEach(msgId => {
+      const m = messagesMap[msgId];
+      if (!m) return;
+      const isFromOther = (role === 'admin' && m.sender === 'user') || (role === 'user' && m.sender === 'admin');
+      if (isFromOther && !m.read) {
+        updates[`${msgId}/read`] = true;
+        updates[`${msgId}/status`] = 'read';
+      }
+    });
+    if (Object.keys(updates).length > 0) {
+      await db.ref(`private_chat/rooms/${phone}/messages`).update(updates).catch(() => {});
+    }
+    const unreadField = role === 'admin' ? 'unread_admin' : 'unread_user';
+    await db.ref(`private_chat/rooms/${phone}/${unreadField}`).set(0).catch(() => {});
+  }
 
   function normPhone(raw) {
     let p = String(raw || '').replace(/\D/g, '');
@@ -827,8 +1308,10 @@
     $('btnClearRoom').hidden = true;
     $('head-avatar').innerHTML = '<i class="material-icons-round">admin_panel_settings</i>';
     $('head-title').textContent = 'Admin Layanan BBM';
-    $('head-sub').innerHTML = '<span class="online-dot"></span>Online · Kode: ' + configData.target_room_code;
     cekStripNotif();
+
+    mulaiPresence('admin', 'ADMIN');
+    perbaruiHeaderStatus();
 
     $('workspace').className = 'workspace admin-mode';
     $('no-selected').hidden = false;
@@ -855,7 +1338,6 @@
       renderRoomList();
 
       if (firstSnap) {
-        // Jalankan pembersihan otomatis sesuai jadwal hari yang diatur Admin
         jalankanAutoClean(false);
       } else {
         Object.keys(roomsData).forEach(ph => {
@@ -864,8 +1346,8 @@
           if ((rNew.unread_admin || 0) > (rOld.unread_admin || 0)) {
             const pengirim = rNew.nama_user || ph;
             kirimPushNotif('Pesan dari ' + pengirim, rNew.last_message || 'Mengirim pesan baru');
-            if (activeRoom === ph) {
-              db.ref('private_chat/rooms/' + ph + '/unread_admin').set(0);
+            if (activeRoom === ph && !document.hidden) {
+              tandaiPesanLawanTerbaca(ph);
             }
           }
         });
@@ -885,9 +1367,7 @@
     await db.ref('private_chat/config').update({ admin_code: adm, target_room_code: tgt });
     configData.admin_code = adm;
     configData.target_room_code = tgt;
-    if (!activeRoom) {
-      $('head-sub').innerHTML = '<span class="online-dot"></span>Online · Kode: ' + tgt;
-    }
+    perbaruiHeaderStatus();
     toast('✅ Kode Admin & Kode Tujuan disimpan!');
   }
 
@@ -902,6 +1382,34 @@
     } else {
       toast('✅ Pembersihan otomatis dinonaktifkan.');
     }
+  }
+
+  function buatRingkasanPesan(m) {
+    if (!m) return 'Belum ada percakapan';
+    let summary = m.text || '';
+    if (m.doc) summary = `📄 ${m.doc.name || 'Dokumen'}` + (m.text ? ` · ${m.text}` : '');
+    else if (m.audio) summary = `🎤 Voice Note${m.duration ? ' (' + m.duration + ')' : ''}`;
+    else if (m.image) summary = '📷 Foto' + (m.text ? ` · ${m.text}` : '');
+    return (m.sender === 'admin' ? 'Admin: ' : '') + summary;
+  }
+
+  async function sinkronLastMessageRoom(phone) {
+    const snap = await db.ref('private_chat/rooms/' + phone + '/messages').orderByChild('ts').limitToLast(1).once('value');
+    const val = snap.val();
+    if (!val) {
+      await db.ref('private_chat/rooms/' + phone).update({
+        last_message: 'Belum ada percakapan',
+        unread_admin: 0,
+        unread_user: 0
+      });
+      return;
+    }
+    const lastKey = Object.keys(val)[0];
+    const lastMsg = val[lastKey];
+    await db.ref('private_chat/rooms/' + phone).update({
+      last_message: buatRingkasanPesan(lastMsg),
+      last_ts: lastMsg.ts || Date.now()
+    });
   }
 
   async function jalankanAutoClean(showFeedback) {
@@ -934,10 +1442,7 @@
           updates['unread_admin'] = 0;
           updates['unread_user'] = 0;
         } else {
-          const preview = latestRemaining.audio
-            ? '🎤 Voice Note'
-            : (latestRemaining.image ? '📷 Foto' : (latestRemaining.text || ''));
-          updates['last_message'] = (latestRemaining.sender === 'admin' ? 'Admin: ' : '') + preview;
+          updates['last_message'] = buatRingkasanPesan(latestRemaining);
           updates['last_ts'] = latestRemaining.ts || Date.now();
         }
         await db.ref('private_chat/rooms/' + ph).update(updates);
@@ -958,12 +1463,14 @@
     const nama = info.nama_user || info.nama || activeRoom;
     if (!confirm(`Bersihkan seluruh riwayat obrolan dengan "${nama}"?`)) return;
 
+    batalEditPesan();
     await db.ref('private_chat/rooms/' + activeRoom).update({
       messages: null,
       last_message: 'Obrolan dibersihkan Admin',
       unread_admin: 0,
       unread_user: 0
     });
+    messagesMap = {};
     $('messages').innerHTML = '';
     lastRenderedDate = '';
     toast(`🧹 Obrolan dengan ${nama} berhasil dibersihkan!`);
@@ -973,6 +1480,7 @@
     if (role !== 'admin') return;
     if (!confirm('PERINGATAN: Hapus SEMUA riwayat pesan dari seluruh kontak?\n(Daftar nomor terdaftar & kode akses tetap aman)')) return;
 
+    batalEditPesan();
     const keys = Object.keys(roomsData);
     for (const ph of keys) {
       await db.ref('private_chat/rooms/' + ph).update({
@@ -983,6 +1491,7 @@
       });
     }
     if (activeRoom) {
+      messagesMap = {};
       $('messages').innerHTML = '';
       lastRenderedDate = '';
     }
@@ -1033,6 +1542,7 @@
     const items = Array.from(all).map(ph => {
       const r = roomsData[ph] || {};
       const p = phonesData[ph] || {};
+      const uPres = (presenceData.users || {})[ph] || {};
       const unread = r.unread_admin || 0;
       totalUnread += unread;
       return {
@@ -1040,6 +1550,7 @@
         nama: r.nama_user || p.nama || ph,
         last_message: r.last_message || 'Belum ada percakapan',
         last_ts: r.last_ts || p.added_at || 0,
+        online: uPres.online === true,
         unread
       };
     }).filter(x => !q || x.nama.toLowerCase().includes(q) || x.phone.includes(q))
@@ -1058,7 +1569,10 @@
       const timeStr = it.last_ts ? new Date(it.last_ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
       return `
         <div class="room-item ${activeRoom === it.phone ? 'active' : ''}" onclick="pilihRoom('${it.phone}')">
-          <div class="room-avatar">${it.nama.substring(0, 2).toUpperCase()}</div>
+          <div class="room-avatar">
+            ${it.nama.substring(0, 2).toUpperCase()}
+            <span class="avatar-presence-dot ${it.online ? 'online' : ''}" title="${it.online ? 'Online' : 'Offline'}"></span>
+          </div>
           <div class="room-info">
             <div class="room-top">
               <span class="room-name">${it.nama}</span>
@@ -1076,13 +1590,14 @@
 
   function pilihRoom(phone) {
     activeRoom = phone;
-    batalGambar();
+    batalLampiran();
+    batalEditPesan();
     batalRekamVN();
     const info = roomsData[phone] || phonesData[phone] || {};
     const nama = info.nama_user || info.nama || phone;
     $('head-avatar').textContent = nama.substring(0, 2).toUpperCase();
     $('head-title').textContent = nama;
-    $('head-sub').innerHTML = '<span class="online-dot"></span>+' + phone;
+    perbaruiHeaderStatus();
 
     $('workspace').classList.add('room-opened');
     $('btnBackList').hidden = false;
@@ -1099,14 +1614,15 @@
 
   function kembaliKeList() {
     activeRoom = null;
-    batalGambar();
+    batalLampiran();
+    batalEditPesan();
     batalRekamVN();
     $('workspace').classList.remove('room-opened');
     $('btnBackList').hidden = true;
     $('btnClearRoom').hidden = true;
     $('head-avatar').innerHTML = '<i class="material-icons-round">admin_panel_settings</i>';
     $('head-title').textContent = 'Admin Layanan BBM';
-    $('head-sub').innerHTML = '<span class="online-dot"></span>Online · Kode: ' + configData.target_room_code;
+    perbaruiHeaderStatus();
     renderRoomList();
   }
 
@@ -1121,9 +1637,11 @@
     $('btnClearRoom').hidden = true;
     cekStripNotif();
 
+    mulaiPresence('user', phone);
+
     $('head-avatar').innerHTML = '<i class="material-icons-round">support_agent</i>';
     $('head-title').textContent = 'Admin Layanan BBM';
-    $('head-sub').innerHTML = '<span class="online-dot"></span>Online · ' + nama;
+    perbaruiHeaderStatus();
 
     $('workspace').className = 'workspace user-mode';
     $('no-selected').hidden = true;
@@ -1136,16 +1654,80 @@
     toast('✅ Tersambung ke Ruang Chat');
   }
 
-  // ── TOGGLE TOMBOL MIC VS SEND ──
+  // ── TOGGLE TOMBOL MIC VS SEND / SAVE EDIT ──
   function updateTombolKirim() {
+    if (editingMsgId) {
+      $('btnMic').hidden = true;
+      $('btnSendMsg').hidden = false;
+      $('icon-send-btn').textContent = 'check';
+      return;
+    }
+    $('icon-send-btn').textContent = 'send';
     const hasText = ($('msg-input').value || '').trim().length > 0;
-    const hasImg = !!pendingImageBase64;
-    if (hasText || hasImg) {
+    const hasAttachment = !!pendingImageBase64 || !!pendingDoc;
+    if (hasText || hasAttachment) {
       $('btnMic').hidden = true;
       $('btnSendMsg').hidden = false;
     } else {
       $('btnMic').hidden = false;
       $('btnSendMsg').hidden = true;
+    }
+  }
+
+  // ── FITUR EDIT PESAN & HAPUS PESAN TERTENTU ──
+  function mulaiEditPesan(msgId) {
+    const m = messagesMap[msgId];
+    if (!m || m.audio) return;
+    const isMe = (role === 'admin' && m.sender === 'admin') || (role === 'user' && m.sender === 'user');
+    if (!isMe) return toast('⚠️ Anda hanya bisa mengedit pesan Anda sendiri.');
+
+    batalLampiran();
+    batalRekamVN();
+
+    document.querySelectorAll('.bubble.editing-highlight').forEach(el => el.classList.remove('editing-highlight'));
+    const bubbleEl = document.getElementById('msg-' + msgId);
+    if (bubbleEl) bubbleEl.classList.add('editing-highlight');
+
+    editingMsgId = msgId;
+    editingMsgData = m;
+
+    $('btnPickImg').disabled = true;
+    $('btnPickDoc').disabled = true;
+    $('edit-preview-old').textContent = m.text || (m.image ? '[Keterangan Foto]' : '[Keterangan Dokumen]');
+    $('edit-preview-bar').hidden = false;
+    $('msg-input').value = m.text || '';
+    $('msg-input').placeholder = 'Ubah teks pesan...';
+    updateTombolKirim();
+    $('msg-input').focus();
+  }
+
+  function batalEditPesan() {
+    editingMsgId = null;
+    editingMsgData = null;
+    document.querySelectorAll('.bubble.editing-highlight').forEach(el => el.classList.remove('editing-highlight'));
+    $('edit-preview-bar').hidden = true;
+    $('btnPickImg').disabled = false;
+    $('btnPickDoc').disabled = false;
+    $('msg-input').value = '';
+    $('msg-input').placeholder = 'Ketik pesan...';
+    updateTombolKirim();
+  }
+
+  async function hapusPesanTertentu(msgId) {
+    const m = messagesMap[msgId];
+    if (!m || !activeRoom) return;
+    const isMe = (role === 'admin' && m.sender === 'admin') || (role === 'user' && m.sender === 'user');
+    if (!isMe && role !== 'admin') return toast('⚠️ Anda tidak memiliki izin menghapus pesan ini.');
+
+    if (!confirm('Hapus pesan ini untuk semua orang?')) return;
+    if (editingMsgId === msgId) batalEditPesan();
+
+    try {
+      await db.ref(`private_chat/rooms/${activeRoom}/messages/${msgId}`).remove();
+      await sinkronLastMessageRoom(activeRoom);
+      toast('🗑️ Pesan dihapus');
+    } catch (err) {
+      toast('⚠️ Gagal menghapus pesan.');
     }
   }
 
@@ -1157,7 +1739,7 @@
   }
 
   async function mulaiRekamVN() {
-    if (!activeRoom) return;
+    if (!activeRoom || editingMsgId) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return toast('⚠️ Browser tidak mendukung perekam suara.');
     }
@@ -1196,10 +1778,13 @@
           try {
             const now = Date.now();
             const roomRef = db.ref('private_chat/rooms/' + activeRoom);
+            const initStatus = isLawanOnline(activeRoom) ? 'delivered' : 'sent';
             await roomRef.child('messages').push({
               sender: role,
               audio: audioBase64,
               duration: formatDurasi(recSeconds),
+              status: initStatus,
+              read: false,
               ts: now
             });
 
@@ -1277,7 +1862,7 @@
     reader.onload = function (ev) {
       const img = new Image();
       img.onload = function () {
-        const MAX_W = 900;
+        const MAX_W = 1000;
         let w = img.width;
         let h = img.height;
         if (w > MAX_W) {
@@ -1290,13 +1875,17 @@
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
 
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
         const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
 
+        pendingDoc = null;
         pendingImageBase64 = dataUrl;
+        $('doc-preview-badge').hidden = true;
+        $('img-preview-thumb').hidden = false;
         $('img-preview-thumb').src = dataUrl;
-        $('img-preview-size').textContent = `Ukuran siap kirim: ~${kb} KB`;
-        $('img-preview-bar').hidden = false;
+        $('attach-preview-title').textContent = 'Siap mengirim gambar';
+        $('attach-preview-size').textContent = `Ukuran siap kirim: ~${kb} KB`;
+        $('attach-preview-bar').hidden = false;
         $('msg-input').placeholder = 'Tambahkan keterangan gambar (opsional)...';
         updateTombolKirim();
         $('msg-input').focus();
@@ -1307,24 +1896,254 @@
     e.target.value = '';
   }
 
-  function batalGambar() {
+  // ── KIRIM DOKUMEN (PDF, WORD, EXCEL) ──
+  function getDocTypeInfo(fileName) {
+    const ext = (String(fileName).split('.').pop() || '').toLowerCase();
+    if (ext === 'pdf') return { cls: 'pdf', label: 'PDF', desc: 'Dokumen PDF · Klik untuk Pratinjau' };
+    if (ext === 'doc' || ext === 'docx') return { cls: 'word', label: 'DOC', desc: 'Dokumen Word' };
+    if (ext === 'xls' || ext === 'xlsx') return { cls: 'excel', label: 'XLS', desc: 'Spreadsheet Excel' };
+    return { cls: 'other', label: ext.toUpperCase().slice(0, 4) || 'FILE', desc: 'Dokumen' };
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return '0 KB';
+    if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function pilihDokumen(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    e.target.value = '';
+
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const allowed = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
+    if (!allowed.includes(ext)) {
+      return toast('⚠️ Hanya mendukung file PDF, Word (.doc/.docx), atau Excel (.xls/.xlsx).');
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      return toast('⚠️ Ukuran dokumen maksimal 5 MB.');
+    }
+
+    toast('⏳ Membaca dokumen...');
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const info = getDocTypeInfo(file.name);
+      const sizeStr = formatBytes(file.size);
+
+      pendingImageBase64 = null;
+      pendingDoc = {
+        name: file.name,
+        sizeStr,
+        ext,
+        dataUrl: ev.target.result
+      };
+
+      $('img-preview-thumb').hidden = true;
+      $('img-preview-thumb').src = '';
+      const badge = $('doc-preview-badge');
+      badge.hidden = false;
+      badge.className = 'doc-badge ' + info.cls;
+      badge.textContent = info.label;
+
+      $('attach-preview-title').textContent = file.name;
+      $('attach-preview-size').textContent = `${info.desc} · ${sizeStr}`;
+      $('attach-preview-bar').hidden = false;
+      $('msg-input').placeholder = 'Tambahkan pesan keterangan dokumen (opsional)...';
+      updateTombolKirim();
+      $('msg-input').focus();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function batalLampiran() {
     pendingImageBase64 = null;
-    $('img-preview-bar').hidden = true;
+    pendingDoc = null;
+    $('attach-preview-bar').hidden = true;
     $('img-preview-thumb').src = '';
+    $('img-preview-thumb').hidden = true;
+    $('doc-preview-badge').hidden = true;
     $('msg-input').placeholder = 'Ketik pesan...';
     updateTombolKirim();
+  }
+
+  // ── PREVIEW PDF LENGKAP (PDF.JS: HALAMAN, ZOOM, ROTATE, PRINT, DOWNLOAD) ──
+  function base64ToUint8Array(dataUrl) {
+    const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+    const raw = atob(base64);
+    const arr = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+    return arr;
+  }
+
+  async function bukaPdfViewer(docObj) {
+    if (!docObj || !docObj.dataUrl) return;
+    pdfCurrentDataUrl = docObj.dataUrl;
+    $('pdf-doc-title').textContent = docObj.name || 'Dokumen.pdf';
+    $('pdf-download-btn').href = docObj.dataUrl;
+    $('pdf-download-btn').download = docObj.name || 'Dokumen.pdf';
+    $('pdf-loading-info').hidden = false;
+    $('pdf-canvas-wrap').hidden = true;
+    $('pdf-modal').hidden = false;
+
+    pdfPageNum = 1;
+    pdfRotation = 0;
+    pdfScale = window.innerWidth < 640 ? 0.72 : 1.15;
+    $('pdf-zoom-label').textContent = Math.round(pdfScale * 100) + '%';
+
+    try {
+      const typedArray = base64ToUint8Array(docObj.dataUrl);
+      pdfDocInstance = await pdfjsLib.getDocument({ data: typedArray }).promise;
+      pdfTotalPages = pdfDocInstance.numPages;
+      $('pdf-page-count').textContent = pdfTotalPages;
+      $('pdf-page-num').max = pdfTotalPages;
+      $('pdf-page-num').value = 1;
+      await renderPdfPage(1);
+    } catch (err) {
+      $('pdf-loading-info').textContent = '⚠️ Gagal merender PDF di pratinjau. Silakan gunakan tombol Unduh di atas.';
+    }
+  }
+
+  async function renderPdfPage(num) {
+    if (!pdfDocInstance) return;
+    const target = Math.min(pdfTotalPages, Math.max(1, Number(num) || 1));
+    pdfPageNum = target;
+    $('pdf-page-num').value = target;
+
+    if (pdfRenderTask) {
+      try { pdfRenderTask.cancel(); } catch (e) {}
+    }
+
+    const page = await pdfDocInstance.getPage(target);
+    const viewport = page.getViewport({ scale: pdfScale, rotation: pdfRotation });
+    const canvas = $('pdf-render-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(viewport.width * dpr);
+    canvas.height = Math.floor(viewport.height * dpr);
+    canvas.style.width = Math.floor(viewport.width) + 'px';
+    canvas.style.height = Math.floor(viewport.height) + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    $('pdf-loading-info').hidden = true;
+    $('pdf-canvas-wrap').hidden = false;
+
+    pdfRenderTask = page.render({ canvasContext: ctx, viewport });
+    await pdfRenderTask.promise.catch(() => {});
+  }
+
+  function pdfPrevPage() { if (pdfPageNum > 1) renderPdfPage(pdfPageNum - 1); }
+  function pdfNextPage() { if (pdfPageNum < pdfTotalPages) renderPdfPage(pdfPageNum + 1); }
+  function pdfJumpPage(val) { renderPdfPage(val); }
+
+  function pdfUbahZoom(delta) {
+    pdfScale = Math.min(3.0, Math.max(0.4, +(pdfScale + delta).toFixed(2)));
+    $('pdf-zoom-label').textContent = Math.round(pdfScale * 100) + '%';
+    renderPdfPage(pdfPageNum);
+  }
+
+  function pdfPutar() {
+    pdfRotation = (pdfRotation + 90) % 360;
+    renderPdfPage(pdfPageNum);
+  }
+
+  function pdfCetak() {
+    if (!pdfCurrentDataUrl) return;
+    const win = window.open('', '_blank');
+    if (!win) return toast('⚠️ Izinkan pop-up browser untuk mencetak PDF.');
+    win.document.write(`
+      <html><head><title>Cetak PDF</title></head>
+      <body style="margin:0;">
+        <embed src="${pdfCurrentDataUrl}" type="application/pdf" width="100%" height="100%">
+      </body></html>
+    `);
+    win.document.close();
+  }
+
+  function tutupPdfViewer() {
+    $('pdf-modal').hidden = true;
+    pdfDocInstance = null;
+    pdfCurrentDataUrl = '';
+  }
+
+  // ── LIGHTBOX GAMBAR DENGAN ZOOM IN, ZOOM OUT, & DRAG PAN ──
+  function applyZoomTransform() {
+    const img = $('lightbox-img');
+    img.style.transform = `translate(${lbX}px, ${lbY}px) scale(${lbScale})`;
+    $('zoom-level').textContent = Math.round(lbScale * 100) + '%';
+  }
+
+  function ubahZoom(delta) {
+    lbScale = Math.min(4.5, Math.max(0.5, +(lbScale + delta).toFixed(2)));
+    if (lbScale <= 1) {
+      lbX = 0;
+      lbY = 0;
+    }
+    applyZoomTransform();
+  }
+
+  function resetZoom() {
+    lbScale = 1;
+    lbX = 0;
+    lbY = 0;
+    applyZoomTransform();
   }
 
   function bukaLightbox(src) {
     $('lightbox-img').src = src;
     $('lightbox-download').href = src;
+    resetZoom();
     $('lightbox').hidden = false;
   }
 
   function tutupLightbox() {
     $('lightbox').hidden = true;
     $('lightbox-img').src = '';
+    resetZoom();
   }
+
+  (function initLightboxInteractions() {
+    const stage = $('lightbox-stage');
+    const img = $('lightbox-img');
+
+    stage.addEventListener('wheel', e => {
+      if ($('lightbox').hidden) return;
+      e.preventDefault();
+      ubahZoom(e.deltaY < 0 ? 0.25 : -0.25);
+    }, { passive: false });
+
+    img.addEventListener('dblclick', e => {
+      e.stopPropagation();
+      if (lbScale > 1) resetZoom();
+      else ubahZoom(1.2);
+    });
+
+    img.addEventListener('pointerdown', e => {
+      if (lbScale <= 1) return;
+      e.preventDefault();
+      isDraggingImg = true;
+      dragStartX = e.clientX - lbX;
+      dragStartY = e.clientY - lbY;
+      img.classList.add('dragging');
+      img.setPointerCapture(e.pointerId);
+    });
+
+    img.addEventListener('pointermove', e => {
+      if (!isDraggingImg) return;
+      lbX = e.clientX - dragStartX;
+      lbY = e.clientY - dragStartY;
+      applyZoomTransform();
+    });
+
+    const stopDrag = () => {
+      if (!isDraggingImg) return;
+      isDraggingImg = false;
+      img.classList.remove('dragging');
+    };
+    img.addEventListener('pointerup', stopDrag);
+    img.addEventListener('pointercancel', stopDrag);
+  })();
 
   // ── RENDER TEKS DENGAN LINK AKTIF YANG BISA DIKLIK (ADMIN & USER) ──
   function renderTeksDenganLink(container, text) {
@@ -1363,7 +2182,154 @@
     }
   }
 
-  // ── PESAN REAL-TIME (TEKS + LINK + GAMBAR + VOICE NOTE + NOTIFIKASI) ──
+  // ── HELPER IKON CENTANG 3 STATUS (✓ OFFLINE, ✓✓ ONLINE BELUM DIBACA, ✓✓ BIRU DIBACA) ──
+  function getTickHtml(m) {
+    if (m.read === true || m.status === 'read') {
+      return `<i class="material-icons-round tick-icon read-blue" title="Dibaca">done_all</i>`;
+    }
+    if (m.status === 'delivered') {
+      return `<i class="material-icons-round tick-icon delivered-online" title="Terkirim (Online, belum dibaca)">done_all</i>`;
+    }
+    return `<i class="material-icons-round tick-icon sent-offline" title="Terkirim (Penerima Offline)">check</i>`;
+  }
+
+  // ── BANGUN ELEMEN BUBBLE PESAN ──
+  function buildBubbleElement(msgId, m, scrollBox) {
+    const isMe = (role === 'admin' && m.sender === 'admin') || (role === 'user' && m.sender === 'user');
+    const timeStr = m.ts ? new Date(m.ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+
+    const div = document.createElement('div');
+    div.id = 'msg-' + msgId;
+    div.className = 'bubble ' + (isMe ? 'me' : 'them');
+    if (editingMsgId === msgId) div.classList.add('editing-highlight');
+
+    div.onclick = () => {
+      const wasOpen = div.classList.contains('show-actions');
+      document.querySelectorAll('.bubble.show-actions').forEach(el => el.classList.remove('show-actions'));
+      if (!wasOpen) div.classList.add('show-actions');
+    };
+
+    const canEdit = isMe && !m.audio;
+    const canDelete = isMe || role === 'admin';
+    if (canEdit || canDelete) {
+      const actBar = document.createElement('div');
+      actBar.className = 'bubble-actions';
+      actBar.onclick = ev => ev.stopPropagation();
+
+      if (canEdit) {
+        const btnEdit = document.createElement('button');
+        btnEdit.type = 'button';
+        btnEdit.className = 'msg-act-btn';
+        btnEdit.title = 'Edit Pesan';
+        btnEdit.innerHTML = '<i class="material-icons-round" style="font-size:15px;">edit</i>';
+        btnEdit.onclick = () => mulaiEditPesan(msgId);
+        actBar.appendChild(btnEdit);
+      }
+
+      if (canDelete) {
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'msg-act-btn del';
+        btnDel.title = 'Hapus Pesan Ini';
+        btnDel.innerHTML = '<i class="material-icons-round" style="font-size:15px;">delete</i>';
+        btnDel.onclick = () => hapusPesanTertentu(msgId);
+        actBar.appendChild(btnDel);
+      }
+      div.appendChild(actBar);
+    }
+
+    // 1. Gambar
+    if (m.image) {
+      const imgWrap = document.createElement('div');
+      imgWrap.className = 'bubble-img-wrap';
+      const imgEl = document.createElement('img');
+      imgEl.src = m.image;
+      imgEl.alt = 'Lampiran gambar';
+      imgEl.loading = 'lazy';
+      imgEl.onload = () => { if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight; };
+      imgEl.onclick = ev => { ev.stopPropagation(); bukaLightbox(m.image); };
+      imgWrap.appendChild(imgEl);
+      div.appendChild(imgWrap);
+    }
+
+    // 2. Dokumen (PDF membuka Preview PDF Lengkap, Word/Excel langsung Unduh)
+    if (m.doc && m.doc.dataUrl) {
+      const info = getDocTypeInfo(m.doc.name);
+      const isPdf = info.cls === 'pdf';
+
+      const docCard = document.createElement('div');
+      docCard.className = 'doc-card';
+      docCard.onclick = ev => {
+        ev.stopPropagation();
+        if (isPdf) {
+          bukaPdfViewer(m.doc);
+        } else {
+          const a = document.createElement('a');
+          a.href = m.doc.dataUrl;
+          a.download = m.doc.name || 'dokumen';
+          a.click();
+        }
+      };
+
+      const badge = document.createElement('div');
+      badge.className = 'doc-badge ' + info.cls;
+      badge.textContent = info.label;
+
+      const docInfo = document.createElement('div');
+      docInfo.className = 'doc-info';
+      const docName = document.createElement('div');
+      docName.className = 'doc-name';
+      docName.textContent = m.doc.name || 'Dokumen';
+      const docMeta = document.createElement('div');
+      docMeta.className = 'doc-meta';
+      docMeta.textContent = `${info.desc} · ${m.doc.sizeStr || ''}`;
+      docInfo.appendChild(docName);
+      docInfo.appendChild(docMeta);
+
+      const dlBtn = document.createElement('a');
+      dlBtn.className = 'doc-dl-icon';
+      dlBtn.href = m.doc.dataUrl;
+      dlBtn.download = m.doc.name || 'dokumen';
+      dlBtn.title = 'Unduh File';
+      dlBtn.onclick = ev => ev.stopPropagation();
+      dlBtn.innerHTML = '<i class="material-icons-round" style="font-size:18px;">download</i>';
+
+      docCard.appendChild(badge);
+      docCard.appendChild(docInfo);
+      docCard.appendChild(dlBtn);
+      div.appendChild(docCard);
+    }
+
+    // 3. Voice Note
+    if (m.audio) {
+      const vnBox = document.createElement('div');
+      vnBox.className = 'vn-box';
+      vnBox.onclick = ev => ev.stopPropagation();
+      vnBox.innerHTML = `
+        <div class="vn-icon"><i class="material-icons-round" style="font-size:19px;">mic</i></div>
+        <audio controls preload="metadata" src="${m.audio}"></audio>
+      `;
+      div.appendChild(vnBox);
+    }
+
+    // 4. Teks & Link
+    if (m.text) {
+      const txtNode = document.createElement('div');
+      renderTeksDenganLink(txtNode, m.text);
+      div.appendChild(txtNode);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'bubble-meta';
+    const durInfo = m.duration ? `<span>${m.duration} · </span>` : '';
+    const editInfo = m.edited ? `<span class="edited-tag">Diedit · </span>` : '';
+    meta.innerHTML = `${durInfo}${editInfo}<span>${timeStr}</span>` + (isMe ? getTickHtml(m) : '');
+    div.appendChild(meta);
+
+    return div;
+  }
+
+  // ── PESAN REAL-TIME (ADDED, CHANGED, REMOVED) ──
   function formatDateLabel(ts) {
     if (!ts) return '';
     const d = new Date(ts);
@@ -1379,16 +2345,24 @@
   function pasangListenerPesan(phone) {
     const box = $('messages');
     box.innerHTML = '';
+    messagesMap = {};
     lastRenderedDate = '';
     initialLoadDone = false;
     if (msgRef) msgRef.off();
 
     msgRef = db.ref('private_chat/rooms/' + phone + '/messages');
-    msgRef.once('value', () => { initialLoadDone = true; });
+    msgRef.once('value', () => {
+      initialLoadDone = true;
+      tandaiPesanLawanTerbaca(phone);
+      if (isLawanOnline(phone)) tandaiPesanTerkirimJadiDelivered(phone);
+    });
 
+    // 1. Pesan Baru Masuk
     msgRef.on('child_added', snap => {
+      const msgId = snap.key;
       const m = snap.val();
       if (!m) return;
+      messagesMap[msgId] = m;
 
       const dateLabel = formatDateLabel(m.ts);
       if (dateLabel && dateLabel !== lastRenderedDate) {
@@ -1400,60 +2374,54 @@
       }
 
       const isMe = (role === 'admin' && m.sender === 'admin') || (role === 'user' && m.sender === 'user');
-      const timeStr = m.ts ? new Date(m.ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
-
-      const div = document.createElement('div');
-      div.className = 'bubble ' + (isMe ? 'me' : 'them');
-
-      if (m.image) {
-        const imgWrap = document.createElement('div');
-        imgWrap.className = 'bubble-img-wrap';
-        const imgEl = document.createElement('img');
-        imgEl.src = m.image;
-        imgEl.alt = 'Lampiran gambar';
-        imgEl.loading = 'lazy';
-        imgEl.onload = () => { box.scrollTop = box.scrollHeight; };
-        imgEl.onclick = () => bukaLightbox(m.image);
-        imgWrap.appendChild(imgEl);
-        div.appendChild(imgWrap);
-      }
-
-      if (m.audio) {
-        const vnBox = document.createElement('div');
-        vnBox.className = 'vn-box';
-        vnBox.innerHTML = `
-          <div class="vn-icon"><i class="material-icons-round" style="font-size:19px;">mic</i></div>
-          <audio controls preload="metadata" src="${m.audio}"></audio>
-        `;
-        div.appendChild(vnBox);
-      }
-
-      if (m.text) {
-        const txtNode = document.createElement('div');
-        renderTeksDenganLink(txtNode, m.text);
-        div.appendChild(txtNode);
-      }
-
-      const meta = document.createElement('div');
-      meta.className = 'bubble-meta';
-      const durInfo = m.duration ? `<span>${m.duration} · </span>` : '';
-      meta.innerHTML = `${durInfo}<span>${timeStr}</span>` + (isMe ? `<i class="material-icons-round tick-icon">done_all</i>` : '');
-      div.appendChild(meta);
-
+      const div = buildBubbleElement(msgId, m, box);
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
 
-      if (initialLoadDone && !isMe) {
-        const previewTxt = m.audio
-          ? '🎤 Mengirim Voice Note'
-          : (m.image ? ('📷 Foto' + (m.text ? ': ' + m.text : '')) : m.text);
-        if (role === 'user') {
-          kirimPushNotif('Balasan dari Admin Layanan', previewTxt);
-          db.ref('private_chat/rooms/' + phone + '/unread_user').set(0);
-        } else {
-          playNotifSound();
+      if (!isMe) {
+        if (!document.hidden && activeRoom === phone) {
+          db.ref(`private_chat/rooms/${phone}/messages/${msgId}`).update({ read: true, status: 'read' }).catch(() => {});
+          const unreadField = role === 'admin' ? 'unread_admin' : 'unread_user';
+          db.ref(`private_chat/rooms/${phone}/${unreadField}`).set(0).catch(() => {});
+        } else if (!m.read && m.status !== 'delivered') {
+          db.ref(`private_chat/rooms/${phone}/messages/${msgId}/status`).set('delivered').catch(() => {});
+        }
+
+        if (initialLoadDone) {
+          const previewTxt = m.doc
+            ? ('📄 Mengirim dokumen: ' + (m.doc.name || 'File'))
+            : (m.audio
+              ? '🎤 Mengirim Voice Note'
+              : (m.image ? ('📷 Foto' + (m.text ? ': ' + m.text : '')) : m.text));
+          if (role === 'user') {
+            kirimPushNotif('Balasan dari Admin Layanan', previewTxt);
+          } else {
+            playNotifSound();
+          }
         }
       }
+    });
+
+    // 2. Pesan Diedit atau Status Centang Berubah Real-Time
+    msgRef.on('child_changed', snap => {
+      const msgId = snap.key;
+      const m = snap.val();
+      if (!m) return;
+      messagesMap[msgId] = m;
+
+      const oldEl = document.getElementById('msg-' + msgId);
+      if (oldEl) {
+        const newEl = buildBubbleElement(msgId, m, null);
+        oldEl.replaceWith(newEl);
+      }
+    });
+
+    // 3. Pesan Dihapus Real-Time
+    msgRef.on('child_removed', snap => {
+      const msgId = snap.key;
+      delete messagesMap[msgId];
+      const oldEl = document.getElementById('msg-' + msgId);
+      if (oldEl) oldEl.remove();
     });
   }
 
@@ -1461,25 +2429,67 @@
     if (e) e.preventDefault();
     const inp = $('msg-input');
     const text = inp.value.trim();
+    if (!activeRoom) return;
+
+    // MODE SIMPAN EDIT PESAN
+    if (editingMsgId && editingMsgData) {
+      const hasAttachment = !!editingMsgData.image || !!editingMsgData.doc;
+      if (!text && !hasAttachment) {
+        return toast('⚠️ Teks pesan tidak boleh kosong (gunakan tombol hapus jika ingin menghapus).');
+      }
+
+      const targetId = editingMsgId;
+      const btn = $('btnSendMsg');
+      btn.disabled = true;
+
+      try {
+        await db.ref(`private_chat/rooms/${activeRoom}/messages/${targetId}`).update({
+          text: text || null,
+          edited: true,
+          edited_ts: Date.now()
+        });
+        await sinkronLastMessageRoom(activeRoom);
+        batalEditPesan();
+        toast('✅ Pesan berhasil diperbarui');
+      } catch (err) {
+        toast('⚠️ Gagal memperbarui pesan.');
+      }
+      btn.disabled = false;
+      updateTombolKirim();
+      return;
+    }
+
+    // MODE KIRIM PESAN BARU
     const imgData = pendingImageBase64;
-    if ((!text && !imgData) || !activeRoom) return;
+    const docData = pendingDoc;
+    if (!text && !imgData && !docData) return;
 
     const btn = $('btnSendMsg');
     btn.disabled = true;
     inp.value = '';
-    batalGambar();
+    batalLampiran();
 
     try {
       const now = Date.now();
       const roomRef = db.ref('private_chat/rooms/' + activeRoom);
+      const initStatus = isLawanOnline(activeRoom) ? 'delivered' : 'sent';
 
-      const payload = { sender: role, ts: now };
+      const payload = {
+        sender: role,
+        status: initStatus,
+        read: false,
+        ts: now
+      };
       if (text) payload.text = text;
       if (imgData) payload.image = imgData;
+      if (docData) payload.doc = docData;
 
       await roomRef.child('messages').push(payload);
 
-      const summary = imgData ? ('📷 Foto' + (text ? ' · ' + text : '')) : text;
+      let summary = text;
+      if (docData) summary = `📄 ${docData.name}` + (text ? ` · ${text}` : '');
+      else if (imgData) summary = '📷 Foto' + (text ? ` · ${text}` : '');
+
       const updates = {
         last_message: (role === 'admin' ? 'Admin: ' : '') + summary,
         last_ts: now
@@ -1492,20 +2502,25 @@
       }
       await roomRef.update(updates);
     } catch (err) {
-      toast('⚠️ Gagal mengirim pesan. Periksa koneksi internet.');
+      toast('⚠️ Gagal mengirim pesan. Ukuran file terlalu besar atau koneksi terputus.');
     }
     btn.disabled = false;
     updateTombolKirim();
   }
 
   function keluarChat() {
+    hentikansPresence();
     batalRekamVN();
+    batalEditPesan();
+    tutupPdfViewer();
     if (msgRef) { msgRef.off(); msgRef = null; }
     if (globalRoomsRef) { globalRoomsRef.off(); globalRoomsRef = null; }
     db.ref('private_chat/config/registered_phones').off();
     role = null; activeRoom = null;
-    batalGambar();
+    batalLampiran();
     $('btnClearRoom').hidden = true;
+    $('font-drawer').hidden = true;
+    $('btnFontSize').classList.remove('active-pill');
     document.title = BASE_TITLE;
     $('inp-pass').value = '';
     $('inp-target').value = '';
