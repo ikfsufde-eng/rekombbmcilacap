@@ -1733,12 +1733,10 @@
       toast('✅ Notifikasi layar berhasil diaktifkan!');
       if (role) await aktifkanDanSimpanTokenFCM(role, myPhone);
       kirimPushNotif('Notifikasi Aktif', 'Pesan baru akan muncul di layar perangkat Anda.');
-    }
     } else {
       toast('⚠️ Izin notifikasi ditolak browser.');
     }
   }
-
   function kirimPushNotif(judul, isi) {
     playNotifSound();
     if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
