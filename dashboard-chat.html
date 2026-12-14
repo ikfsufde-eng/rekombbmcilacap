@@ -2520,10 +2520,12 @@
             else { updates.unread_user = firebase.database.ServerValue.increment(1); }
             await roomRef.update(updates);
 
-            if (!isLawanOnline(activeRoom)) {
+
+            // Untuk pesan dari User ke Admin, selalu kirim push jika tab Admin tidak sedang aktif melihat room ini
+            if (role === 'user' || !isLawanOnline(activeRoom)) {
               const tujuanRole = role === 'user' ? 'admin' : 'user';
               const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'Admin Layanan BBM';
-              triggerPushNotif(tujuanRole, activeRoom, judulNotif, summary);
+              triggerPushNotif(tujuanRole, activeRoom, judulNotif, summary || 'Mengirim lampiran baru');
             }
           } catch (err) {
             toast('⚠️ Gagal mengirim voice note.');
