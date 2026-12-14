@@ -9,8 +9,9 @@ if (!firebase.apps.length) {
 const messaging = firebase.messaging();
 
 // Wajib untuk Android agar notifikasi tetap muncul saat Chrome ditutup/background
+// Wajib untuk Android agar notifikasi tetap muncul saat Chrome ditutup/background
 messaging.onBackgroundMessage(function(payload) {
-  const n = payload.notification || payload.data || {};
+  const n = payload.data || payload.notification || {};
   const title = n.title || 'Pesan Baru · Fuel Star W.A';
   const options = {
     body: n.body || 'Ada pesan masuk baru.',
@@ -19,8 +20,9 @@ messaging.onBackgroundMessage(function(payload) {
     vibrate: [200, 100, 200],
     tag: 'fuelstar-chat',
     renotify: true,
+    requireInteraction: true,
     data: {
-      url: 'https://ikfsufde-eng.github.io/rekombbmcilacap/dashboard-chat.html'
+      url: n.url || 'https://ikfsufde-eng.github.io/rekombbmcilacap/dashboard-chat.html'
     }
   };
   return self.registration.showNotification(title, options);
