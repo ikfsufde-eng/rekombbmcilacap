@@ -867,7 +867,7 @@
         <small id="head-sub"><span class="status-dot online"></span>Online</small>
       </div>
     </div>
-
+    
     <div class="topbar-actions">
       <!-- Tombol Cari Pesan (Selalu tampil di HP & Desktop) -->
       <button class="icon-btn" id="btnSearchChat" onclick="toggleChatSearch()" title="Cari Pesan di Chat Ini">
@@ -889,6 +889,10 @@
       </button>
       <button class="icon-btn desktop-only-btn" id="btnConfig" onclick="toggleConfig()" hidden title="Konfigurasi Nomor & Kode">
         <i class="material-icons-round" style="font-size:19px;">settings</i>
+      </button>
+      <!-- Tombol Khusus Desktop (Tambahkan di sebelah btnNotifPerm) -->
+      <button class="icon-btn desktop-only-btn" onclick="bukaDiagnostikNotif()" title="Cek & Perbaiki Notifikasi HP/Laptop Ini">
+        <i class="material-icons-round" style="font-size:19px;">troubleshoot</i>
       </button>
       <button class="icon-btn desktop-only-btn" onclick="keluarChat()" title="Keluar & Kunci">
         <i class="material-icons-round" style="font-size:19px;">logout</i>
@@ -915,9 +919,13 @@
           <button type="button" class="more-item" id="menuConfigMobile" hidden onclick="closeMoreDropdown(); toggleConfig();">
             <i class="material-icons-round">settings</i> Pengaturan Admin
           </button>
+          <button type="button" class="more-item" onclick="closeMoreDropdown(); bukaDiagnostikNotif();">
+            <i class="material-icons-round">troubleshoot</i> Cek &amp; Perbaiki Notifikasi
+          </button>
           <button type="button" class="more-item danger" onclick="closeMoreDropdown(); keluarChat();">
             <i class="material-icons-round">logout</i> Keluar & Kunci
           </button>
+          
         </div>
       </div>
     </div>
@@ -1233,6 +1241,37 @@
     </div>
   </div>
 </div>
+<!-- MODAL DIAGNOSTIK & TROUBLESHOOT NOTIFIKASI (USER & ADMIN) -->
+<div id="notif-diag-modal" class="notif-prompt-overlay" hidden onclick="tutupDiagnostikNotif()">
+  <div class="notif-prompt-card" style="width:min(400px, 100%); text-align:left;" onclick="event.stopPropagation()">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div class="notif-prompt-icon" style="width:38px; height:38px; margin:0;">
+          <i class="material-icons-round" style="font-size:21px;">troubleshoot</i>
+        </div>
+        <h4 style="margin:0; font-size:0.96rem;">Diagnostik Notifikasi Perangkat</h4>
+      </div>
+      <button type="button" class="icon-btn" style="background:#f1f5f9; color:#334155; width:30px; height:30px;" onclick="tutupDiagnostikNotif()">
+        <i class="material-icons-round" style="font-size:18px;">close</i>
+      </button>
+    </div>
+
+    <div id="diag-status-list" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:11px 12px; font-size:0.78rem; line-height:1.55; color:#1e293b; margin-bottom:12px;">
+      ⏳ Memeriksa status perangkat...
+    </div>
+
+    <div id="diag-tips-box" style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:9px 11px; font-size:0.73rem; color:#78350f; line-height:1.45; margin-bottom:13px;" hidden></div>
+
+    <div style="display:flex; flex-direction:column; gap:7px;">
+      <button type="button" class="btn primary" id="btnDiagFix" onclick="perbaikiNotifMandiri()">
+        <i class="material-icons-round" style="font-size:17px;">build</i> Reset &amp; Daftarkan Ulang Token
+      </button>
+      <button type="button" class="btn navy" id="btnDiagTest" onclick="tesPushPerangkatIni()">
+        <i class="material-icons-round" style="font-size:17px;">notifications_active</i> Tes Kirim Notif ke HP Ini (Tutup Tab 4 Detik)
+      </button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -1371,7 +1410,189 @@
     $('notif-prompt-modal').hidden = true;
     await mintaIzinNotif();
   }
+let lastDetectedDeviceToken = null;
 
+  function tutupDiagnostikNotif() {
+    $('notif-diag-modal').hidden = true;
+  }
+
+  async function bukaDiagnostikNotif() {
+    $('notif-diag-modal').hidden = false;
+    $('diag-tips-box').hidden = true;
+    await jalankanCekDiagnostik();
+  }
+
+  async function jalankanCekDiagnostik() {
+    const box = $('diag-status-list');
+    const tips = $('diag-tips-box');
+    box.innerHTML = '⏳ Sedang memeriksa sistem notifikasi perangkat...';
+    lastDetectedDeviceToken = null;
+
+    const supportSW = 'serviceWorker' in navigator;
+    const supportNotif = 'Notification' in window;
+    const perm = supportNotif ? Notification.permission : 'unsupported';
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    let swStatus = '❌ Tidak aktif';
+    let tokenStatus = '❌ Belum ada token';
+    let dbStatus = '❌ Belum tercatat di server';
+    let tipsList = [];
+
+    if (!supportSW || !supportNotif) {
+      tipsList.push('Browser bawaan ini tidak mendukung Web Push. Buka lewat <b>Google Chrome</b> terbaru.');
+    }
+
+    if (perm === 'denied') {
+      tipsList.push('Izin notifikasi <b>Diblokir</b>. Ketuk ikon gembok/setelan di sebelah alamat URL &rarr; <b>Izin / Notifikasi &rarr; Izinkan</b>.');
+    } else if (perm === 'default') {
+      tipsList.push('Izin notifikasi belum disetujui. Tekan tombol <b>Reset & Daftarkan Ulang Token</b> di bawah lalu pilih <b>Izinkan</b>.');
+    }
+
+    if (supportSW && perm === 'granted') {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration('./');
+        if (reg && reg.active) {
+          swStatus = '✅ Aktif (' + (reg.active.state || 'running') + ')';
+        } else {
+          swStatus = '⚠️ Terdaftar tapi belum aktif';
+        }
+
+        const messaging = firebase.messaging();
+        const tkn = await messaging.getToken({
+          vapidKey: FCM_VAPID_KEY,
+          serviceWorkerRegistration: reg || (await navigator.serviceWorker.ready)
+        });
+
+        if (tkn) {
+          lastDetectedDeviceToken = tkn;
+          const tokenKey = tkn.replace(/[^a-zA-Z0-9]/g, '').slice(-32);
+          tokenStatus = `✅ Valid (…${tokenKey.slice(-8)})`;
+
+          const cleanPhone = role === 'user' ? normPhone(myPhone) : 'ADMIN';
+          const basePath = role === 'admin'
+            ? `private_chat/fcm_tokens/admin/tokens/${tokenKey}`
+            : `private_chat/fcm_tokens/users/${cleanPhone}/tokens/${tokenKey}`;
+
+          const snap = await db.ref(basePath).once('value');
+          if (snap.val() && snap.val().token) {
+            dbStatus = '✅ Terdaftar di Firebase';
+          } else {
+            dbStatus = '⚠️ Token lokal ada, tapi belum masuk Firebase';
+            tipsList.push('Tekan tombol <b>Reset & Daftarkan Ulang Token</b> untuk menyinkronkan ke server.');
+          }
+        }
+      } catch (err) {
+        tokenStatus = '❌ Error: ' + ((err && err.message) || err);
+        tipsList.push('Terjadi gangguan cache browser (IndexedDB). Tekan <b>Reset & Daftarkan Ulang Token</b> untuk membersihkan otomatis.');
+      }
+    }
+
+    // Tips khusus HP Android / Samsung jika semua status hijau tapi notif tetap tidak bunyi
+    if (perm === 'granted' && dbStatus.startsWith('✅')) {
+      tipsList.push(
+        'Semua status sistem <b>HIJAU</b>. Jika banner tetap tidak muncul saat layar mati:<br>' +
+        '1. Pastikan mode <b>Jangan Ganggu (DND)</b> mati.<br>' +
+        '2. Buka <b>Pengaturan HP &rarr; Aplikasi &rarr; Chrome &rarr; Baterai</b> &rarr; pilih <b>Tidak dibatasi</b>.<br>' +
+        '3. Di <b>Chrome &rarr; Setelan &rarr; Notifikasi &rarr; Situs</b>, pastikan <b>ikfsufde-eng.github.io</b> tidak disetel <i>Hening</i>.'
+      );
+    }
+
+    box.innerHTML = `
+      <div><b>Akun:</b> ${role === 'admin' ? 'Admin' : `${myName} (${normPhone(myPhone)})`}</div>
+      <div><b>Mode Tampilan:</b> ${isStandalone ? 'Aplikasi Layar Utama (PWA)' : 'Browser Web'}</div>
+      <div><b>Izin Browser:</b> ${perm === 'granted' ? '✅ Diizinkan' : (perm === 'denied' ? '❌ Diblokir' : '⚠️ Belum Diminta')}</div>
+      <div><b>Service Worker:</b> ${swStatus}</div>
+      <div><b>Token Perangkat:</b> ${tokenStatus}</div>
+      <div><b>Sinkron Server:</b> ${dbStatus}</div>
+    `;
+
+    if (tipsList.length) {
+      tips.innerHTML = '💡 <b>Saran Perbaikan:</b><br>' + tipsList.join('<br>');
+      tips.hidden = false;
+    } else {
+      tips.hidden = true;
+    }
+  }
+
+  async function perbaikiNotifMandiri() {
+    const btn = $('btnDiagFix');
+    btn.disabled = true;
+    toast('⏳ Membersihkan cache notifikasi & mendaftarkan ulang...');
+
+    try {
+      // 1. Minta izin dulu jika belum granted
+      if ('Notification' in window && Notification.permission !== 'granted') {
+        const p = await Notification.requestPermission();
+        if (p !== 'granted') {
+          toast('⚠️ Izin notifikasi belum diberikan di browser.');
+          btn.disabled = false;
+          await jalankanCekDiagnostik();
+          return;
+        }
+      }
+
+      // 2. Hapus database IndexedDB FCM lama yang sering macet di Android
+      if (window.indexedDB && indexedDB.deleteDatabase) {
+        try {
+          indexedDB.deleteDatabase('fcm_token_details_db');
+          indexedDB.deleteDatabase('fcm_vapid_details_db');
+        } catch (_) {}
+      }
+
+      // 3. Unregister & daftar ulang Service Worker agar bersih
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for (const r of regs) {
+          if (r.active && r.active.scriptURL.includes('firebase-messaging-sw.js')) {
+            await r.unregister();
+          }
+        }
+      }
+
+      await new Promise(r => setTimeout(r, 500));
+
+      // 4. Daftarkan ulang token baru ke Firebase
+      const cleanPhone = role === 'user' ? normPhone(myPhone) : 'ADMIN';
+      const ok = await aktifkanDanSimpanTokenFCM(role, cleanPhone, 1);
+      if (ok) {
+        toast('✅ Perbaikan berhasil! Perangkat ini sudah terdaftar.');
+      }
+    } catch (e) {
+      toast('⚠️ Gagal memperbaiki: ' + ((e && e.message) || e));
+    }
+
+    btn.disabled = false;
+    await jalankanCekDiagnostik();
+  }
+
+  async function tesPushPerangkatIni() {
+    if (!role) return;
+    if (Notification.permission !== 'granted') {
+      await perbaikiNotifMandiri();
+    }
+
+    const cleanPhone = role === 'user' ? normPhone(myPhone) : 'ADMIN';
+    toast('⏳ Tes notifikasi dikirim dalam 4 detik... SEGERA TUTUP / MINIMIZE TAB INI!');
+
+    setTimeout(async () => {
+      try {
+        const res = await fetch(PUSH_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            target_role: role,
+            target_phone: cleanPhone,
+            title: '🔔 Tes Notifikasi Berhasil · Fuel Star W.A',
+            body: `Notifikasi masuk ke perangkat ${role === 'admin' ? 'Admin' : myName}!`
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) toast('❌ Gagal dari server: ' + (data.error || 'Unknown error'));
+      } catch (err) {
+        toast('❌ Gagal menghubungi server notifikasi.');
+      }
+    }, 4000);
+  }
 
   function triggerPushNotif(targetRole, targetPhone, judul, isiPesan) {
     fetch(PUSH_API_URL, {
