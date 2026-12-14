@@ -1249,6 +1249,17 @@
 
   const $ = id => document.getElementById(id);
   const db = firebase.database();
+  if ('serviceWorker' in navigator && 'Notification' in window) {
+    try {
+      const fgMessaging = firebase.messaging();
+      fgMessaging.onMessage(payload => {
+        const n = payload.notification || payload.data || {};
+        if (document.hidden) {
+          kirimPushNotif(n.title || 'Pesan Baru · Fuel Star W.A', n.body || 'Ada pesan masuk baru.');
+        }
+      });
+    } catch (e) {}
+  }
 
   const DEFAULT_ADMIN_CODE = 'ADMIN2026';
   const DEFAULT_TARGET_CODE = 'CILACAP99';
