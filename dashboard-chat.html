@@ -1272,13 +1272,16 @@
   const FCM_VAPID_KEY = 'BEECSMFGJ58hZ9rx4E3t_HUjFIJg1r2KVqQNhB1404ZwIOlGvSdJ9fa0nWI71t2QgWuAUz4V14J3JheYQdArTaU';
   const PUSH_API_URL = 'https://didimdf.pythonanywhere.com/api/send-chat-push';
 
-  async function aktifkanDanSimpanTokenFCM(userRole, phoneKey) {
+  async function aktifkanDanSimpanTokenFCM(userRole, phoneKey, attempt = 1) {
     if (!('serviceWorker' in navigator) || !('Notification' in window)) return false;
     if (Notification.permission !== 'granted') return false;
 
     try {
       const swReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' });
       await navigator.serviceWorker.ready;
+
+      // Jeda singkat agar transaksi IndexedDB di Chrome Android stabil
+      await new Promise(r => setTimeout(r, 350));
 
       const messaging = firebase.messaging();
       const token = await messaging.getToken({
@@ -1287,10 +1290,11 @@
       });
 
       if (token) {
+        const cleanPhone = userRole === 'user' ? normPhone(phoneKey) : 'ADMIN';
         const tokenKey = token.replace(/[^a-zA-Z0-9]/g, '').slice(-32);
         const basePath = userRole === 'admin'
           ? 'private_chat/fcm_tokens/admin/tokens'
-          : `private_chat/fcm_tokens/users/${phoneKey}/tokens`;
+          : `private_chat/fcm_tokens/users/${cleanPhone}/tokens`;
 
         await db.ref(`${basePath}/${tokenKey}`).set({
           token: token,
@@ -1301,25 +1305,42 @@
         return true;
       }
     } catch (e) {
-      console.error('Gagal daftar FCM token:', e);
-      toast('⚠️ Gagal daftar token notifikasi: ' + (e.message || e));
+      const errMsg = String((e && e.message) || e);
+      console.error(`Gagal daftar FCM token (percobaan ${attempt}):`, e);
+
+      // Tangani bug IndexedDB closing di Chrome Android dengan reset & retry otomatis
+      if (attempt < 3 && (errMsg.includes('IDBDatabase') || errMsg.includes('closing') || errMsg.includes('IndexedDB'))) {
+        try {
+          if (window.indexedDB && indexedDB.deleteDatabase) {
+            indexedDB.deleteDatabase('fcm_token_details_db');
+            indexedDB.deleteDatabase('fcm_vapid_details_db');
+          }
+        } catch (_) {}
+        await new Promise(r => setTimeout(r, 800));
+        return aktifkanDanSimpanTokenFCM(userRole, phoneKey, attempt + 1);
+      }
+
+      toast('⚠️ Gagal daftar token notifikasi: ' + errMsg);
     }
     return false;
   }
+
   /* Cek otomatis apakah perangkat ini sudah punya token aktif di Firebase */
   async function periksaDanTawarkanNotif(userRole, phoneKey) {
     if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
 
+    const cleanPhone = userRole === 'user' ? normPhone(phoneKey) : 'ADMIN';
+
     // Jika izin browser sudah granted, langsung daftarkan/segarkan token perangkat ini
     if (Notification.permission === 'granted') {
-      const ok = await aktifkanDanSimpanTokenFCM(userRole, phoneKey);
+      const ok = await aktifkanDanSimpanTokenFCM(userRole, cleanPhone);
       if (ok) return;
     }
 
-    // Jika izin masih 'default' (belum pernah klik izinkan) atau token belum masuk DB
+    // Jika izin masih 'default' atau pendaftaran token sempat gagal
     const basePath = userRole === 'admin'
       ? 'private_chat/fcm_tokens/admin/tokens'
-      : `private_chat/fcm_tokens/users/${phoneKey}/tokens`;
+      : `private_chat/fcm_tokens/users/${cleanPhone}/tokens`;
 
     let sudahAdaToken = false;
     try {
@@ -1342,7 +1363,6 @@
       : 'Notifikasi layar belum aktif. Klik Aktifkan Sekarang agar pesan baru langsung berbunyi di layar perangkat Anda.';
     $('notif-prompt-modal').hidden = false;
   }
-
   function tutupPromptNotif() {
     $('notif-prompt-modal').hidden = true;
   }
