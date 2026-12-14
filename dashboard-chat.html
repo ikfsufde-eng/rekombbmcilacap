@@ -956,6 +956,11 @@
         <button class="btn navy sm" style="width:100%;" onclick="simpanKode()">
           <i class="material-icons-round" style="font-size:16px;">save</i> Simpan Perubahan Kode
         </button>
+
+        <!-- TOMBOL SEMENTARA TES PUSH NOTIF FCM -->
+        <button class="btn primary sm" style="width:100%; margin-top:8px;" onclick="tesKirimPushNotif()">
+          <i class="material-icons-round" style="font-size:16px;">notifications_active</i> Tes Kirim Push Notif (Tutup Tab Setelah Klik)
+        </button>
       </div>
 
       <div class="cfg-card">
@@ -1183,7 +1188,8 @@
 
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-<script src="firebase-config.js?v=4"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js"></script>
+<script src="firebase-config.js?v=5"></script>
 <script>
   if (typeof firebase !== 'undefined' && !firebase.apps.length) {
     firebase.initializeApp(FIREBASE_CONFIG);
@@ -1203,6 +1209,78 @@
   // TARUH DI SINI (Tepat di bawah FONT_STORAGE_KEY):
   const SESSION_STORAGE_KEY = 'fuelstar_chat_session_3d';
   const SESSION_TTL_MS = 3 * 24 * 60 * 60 * 1000; // 3x24 jam (72 jam)
+  const FCM_VAPID_KEY = 'BEECSMFGJ58hZ9rx4E3t_HUjFIJg1r2KVqQNhB1404ZwIOlGvSdJ9fa0nWI71t2QgWuAUz4V14J3JheYQdArTaU';
+  const PUSH_API_URL = 'https://didimdf.pythonanywhere.com/api/send-chat-push';
+
+  async function aktifkanDanSimpanTokenFCM(userRole, phoneKey) {
+    if (!('serviceWorker' in navigator) || !('Notification' in window)) return;
+    if (Notification.permission !== 'granted') return;
+
+    try {
+      const swReg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+      const messaging = firebase.messaging();
+      const token = await messaging.getToken({
+        vapidKey: FCM_VAPID_KEY,
+        serviceWorkerRegistration: swReg
+      });
+
+      if (token) {
+        const path = userRole === 'admin'
+          ? 'private_chat/fcm_tokens/admin'
+          : `private_chat/fcm_tokens/users/${phoneKey}`;
+        await db.ref(path).set({ token: token, updated_at: Date.now() });
+      }
+    } catch (e) {
+      console.warn('Gagal daftar FCM token:', e);
+    }
+  }
+
+  function triggerPushNotif(targetRole, targetPhone, judul, isiPesan) {
+    fetch(PUSH_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        target_role: targetRole,
+        target_phone: targetPhone,
+        title: judul,
+        body: isiPesan
+      })
+    }).catch(() => {});
+  }
+
+  async function tesKirimPushNotif() {
+    if (role !== 'admin') return toast('⚠️ Khusus akun Admin.');
+    if (Notification.permission !== 'granted') {
+      await mintaIzinNotif();
+    } else {
+      await aktifkanDanSimpanTokenFCM('admin', 'ADMIN');
+    }
+
+    const snap = await db.ref('private_chat/fcm_tokens/admin/token').once('value');
+    if (!snap.val()) {
+      return toast('❌ Token FCM belum tersimpan. Izinkan notifikasi browser terlebih dahulu.');
+    }
+
+    toast('⏳ Mengirim sinyal ke PythonAnywhere... SEGERA TUTUP TAB INI (jeda 4 detik)!');
+    setTimeout(async () => {
+      try {
+        const res = await fetch(PUSH_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            target_role: 'admin',
+            target_phone: 'ADMIN',
+            title: '🔔 Tes Push Berhasil · Fuel Star W.A',
+            body: 'Notifikasi tetap tembus meskipun halaman chat sudah ditutup!'
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) toast('❌ Gagal dari server: ' + (data.error || 'Unknown error'));
+      } catch (err) {
+        toast('❌ Gagal menghubungi server PythonAnywhere.');
+      }
+    }, 4000);
+  }
   const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
   const EMOJI_LIST = (
     '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤔 🤗 🤭 😎 🤓 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🤕 🤢 🥵 🥶 😵 🤯 🥳 😕 😟 🙁 😮 😲 😳 🥺 😢 😭 😱 😖 😞 😓 😩 😫 😤 😡 🤬 ' +
@@ -1653,7 +1731,9 @@
     cekStripNotif();
     if (perm === 'granted') {
       toast('✅ Notifikasi layar berhasil diaktifkan!');
+      if (role) await aktifkanDanSimpanTokenFCM(role, myPhone);
       kirimPushNotif('Notifikasi Aktif', 'Pesan baru akan muncul di layar perangkat Anda.');
+    }
     } else {
       toast('⚠️ Izin notifikasi ditolak browser.');
     }
@@ -1888,6 +1968,7 @@
     $('head-avatar').innerHTML = '<i class="material-icons-round">admin_panel_settings</i>';
     $('head-title').textContent = 'Admin Layanan BBM';
     cekStripNotif();
+    aktifkanDanSimpanTokenFCM('admin', 'ADMIN');
 
     mulaiPresence('admin', 'ADMIN');
     perbaruiHeaderStatus();
@@ -2224,6 +2305,7 @@
     $('btnClearRoom').hidden = true;
     $('menuClearRoomMobile').hidden = true;
     cekStripNotif();
+    aktifkanDanSimpanTokenFCM('user', phone);
 
     mulaiPresence('user', phone);
 
@@ -2430,6 +2512,12 @@
             if (role === 'user') { updates.nama_user = myName; updates.unread_admin = firebase.database.ServerValue.increment(1); }
             else { updates.unread_user = firebase.database.ServerValue.increment(1); }
             await roomRef.update(updates);
+
+            if (!isLawanOnline(activeRoom)) {
+              const tujuanRole = role === 'user' ? 'admin' : 'user';
+              const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'Admin Layanan BBM';
+              triggerPushNotif(tujuanRole, activeRoom, judulNotif, summary);
+            }
           } catch (err) {
             toast('⚠️ Gagal mengirim voice note.');
           }
@@ -3292,6 +3380,12 @@
         updates.unread_user = firebase.database.ServerValue.increment(1);
       }
       await roomRef.update(updates);
+
+      if (!isLawanOnline(activeRoom)) {
+        const tujuanRole = role === 'user' ? 'admin' : 'user';
+        const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'Admin Layanan BBM';
+        triggerPushNotif(tujuanRole, activeRoom, judulNotif, summary || 'Mengirim lampiran baru');
+      }
     } catch (err) {
       toast('⚠️ Gagal mengirim pesan. Ukuran file terlalu besar atau koneksi terputus.');
     }
