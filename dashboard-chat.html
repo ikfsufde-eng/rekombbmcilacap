@@ -1897,58 +1897,67 @@
   }
 
   async function prosesLogin(isAutoLogin = false) {
-  const pass = $('inp-pass').value.trim();
-  const target = $('inp-target').value.trim();
-  const remember24h = $('chk-remember-24h').checked; // Baca status centang
+    const pass = $('inp-pass').value.trim();
+    const target = $('inp-target').value.trim();
+    const remember24h = $('chk-remember-24h').checked;
 
-  if (!pass || !target) return toast('⚠️ Isi password dan kode tujuan!');
-
-  const btn = $('btnLogin');
-  btn.disabled = true;
-  if (!isAutoLogin) toast('⏳ Memverifikasi akses...');
-
-  try {
-    await pastikanConfig();
-    const cfg = (await db.ref('private_chat/config').once('value')).val() || {};
-    configData = cfg;
-
-    if (target !== String(cfg.target_room_code || '')) {
-      hapusSesiLokal();
-      btn.disabled = false;
-      return toast('❌ Kode tujuan tidak sesuai!');
+    if (!pass || !target) return toast('⚠️ Isi password dan kode tujuan!');
+    if (typeof firebase === 'undefined' || !firebase.apps.length) {
+      return toast('❌ Firebase belum termuat (cek firebase-config.js).');
     }
 
-    if (pass === String(cfg.admin_code || '')) {
-      if (remember24h) simpanSesiLokal(pass, target);
-      else hapusSesiLokal();
+    const btn = $('btnLogin');
+    btn.disabled = true;
+    if (!isAutoLogin) toast('⏳ Memverifikasi akses...');
 
-      role = 'admin';
-      myPhone = 'ADMIN';
-      myName = 'Admin Layanan';
-      bukaDashboardAdmin();
-      btn.disabled = false;
-      return;
+    // Pengaman timeout 8 detik agar tombol tidak pernah macet selamanya
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Koneksi ke Firebase timeout (8 detik). Cek internet atau Rules RTDB.')), 8000)
+    );
+
+    try {
+      await Promise.race([pastikanConfig(), timeoutPromise]);
+      const cfg = (await Promise.race([db.ref('private_chat/config').once('value'), timeoutPromise])).val() || {};
+      configData = cfg;
+
+      if (target !== String(cfg.target_room_code || '')) {
+        hapusSesiLokal();
+        btn.disabled = false;
+        return toast('❌ Kode tujuan tidak sesuai!');
+      }
+
+      if (pass === String(cfg.admin_code || '')) {
+        if (remember24h) simpanSesiLokal(pass, target);
+        else hapusSesiLokal();
+
+        role = 'admin';
+        myPhone = 'ADMIN';
+        myName = 'Admin Layanan';
+        bukaDashboardAdmin();
+        btn.disabled = false;
+        return;
+      }
+
+      const phoneKey = normPhone(pass);
+      const userObj = (cfg.registered_phones || {})[phoneKey];
+      if (userObj && userObj.aktif !== false) {
+        if (remember24h) simpanSesiLokal(pass, target);
+        else hapusSesiLokal();
+
+        role = 'user';
+        myPhone = phoneKey;
+        myName = userObj.nama || phoneKey;
+        await bukaChatUser(phoneKey, myName);
+      } else {
+        hapusSesiLokal();
+        toast('❌ Nomor telepon tidak terdaftar atau dinonaktifkan.');
+      }
+    } catch (e) {
+      console.error('Login error:', e);
+      toast('❌ ' + (e.message || 'Gagal terhubung ke Firebase.'));
     }
-
-    const phoneKey = normPhone(pass);
-    const userObj = (cfg.registered_phones || {})[phoneKey];
-    if (userObj && userObj.aktif !== false) {
-      if (remember24h) simpanSesiLokal(pass, target);
-      else hapusSesiLokal();
-
-      role = 'user';
-      myPhone = phoneKey;
-      myName = userObj.nama || phoneKey;
-      await bukaChatUser(phoneKey, myName);
-    } else {
-      hapusSesiLokal();
-      toast('❌ Nomor telepon tidak terdaftar atau dinonaktifkan.');
-    }
-  } catch (e) {
-    toast('⚠️ Gagal terhubung ke server Firebase.');
+    btn.disabled = false;
   }
-  btn.disabled = false;
-}
 
 
 
