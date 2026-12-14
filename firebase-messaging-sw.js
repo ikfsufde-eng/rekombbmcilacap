@@ -6,13 +6,30 @@ if (!firebase.apps.length) {
   firebase.initializeApp(FIREBASE_CONFIG);
 }
 
-// Jalur bawaan FCM (1 notifikasi terkuat langsung dari sistem operasi/browser)
 const messaging = firebase.messaging();
 
-// Buka atau fokus ke dashboard-chat.html saat notifikasi diklik
+// Wajib untuk Android agar notifikasi tetap muncul saat Chrome ditutup/background
+messaging.onBackgroundMessage(function(payload) {
+  const n = payload.notification || payload.data || {};
+  const title = n.title || 'Pesan Baru · Fuel Star W.A';
+  const options = {
+    body: n.body || 'Ada pesan masuk baru.',
+    icon: 'https://ikfsufde-eng.github.io/rekombbmcilacap/icon-192.png',
+    badge: 'https://ikfsufde-eng.github.io/rekombbmcilacap/icon-192.png',
+    vibrate: [200, 100, 200],
+    tag: 'fuelstar-chat',
+    renotify: true,
+    data: {
+      url: 'https://ikfsufde-eng.github.io/rekombbmcilacap/dashboard-chat.html'
+    }
+  };
+  return self.registration.showNotification(title, options);
+});
+
 self.addEventListener('notificationclick', function(event) {
   event.notification.close();
-  const targetUrl = 'https://ikfsufde-eng.github.io/rekombbmcilacap/dashboard-chat.html';
+  const targetUrl = (event.notification.data && event.notification.data.url)
+    || 'https://ikfsufde-eng.github.io/rekombbmcilacap/dashboard-chat.html';
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
