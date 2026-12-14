@@ -778,6 +778,40 @@
     text-align: center; max-width: 90vw;
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* Banner & Pop-up Pengingat Aktivasi Notifikasi Perangkat */
+  .notif-strip {
+    flex-shrink: 0;
+    background: #fef3c7; border-bottom: 1px solid #f59e0b;
+    padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 0.78rem; font-weight: 600; color: #78350f;
+    animation: slideDownNotif 0.25s ease;
+  }
+  @keyframes slideDownNotif { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .notif-prompt-overlay {
+    position: fixed; inset: 0; z-index: 280;
+    background: rgba(11, 20, 26, 0.62);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; backdrop-filter: blur(2px);
+  }
+  .notif-prompt-card {
+    width: min(360px, 100%);
+    background: #fff; border-radius: 18px;
+    padding: 22px 20px; text-align: center;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.32);
+    animation: popInCard 0.22s ease;
+  }
+  @keyframes popInCard { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+  .notif-prompt-icon {
+    width: 54px; height: 54px; border-radius: 50%;
+    background: #e6f4f1; color: var(--wa-header);
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 12px;
+  }
+  .notif-prompt-card h4 { font-size: 1rem; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+  .notif-prompt-card p { font-size: 0.8rem; color: #475569; line-height: 1.48; margin-bottom: 16px; }
+  .notif-prompt-actions { display: flex; gap: 8px; }
+  .notif-prompt-actions .btn { flex: 1; }
 </style>
 </head>
 <body>
@@ -1183,7 +1217,22 @@
     <div class="pdf-canvas-wrap" id="pdf-canvas-wrap" hidden><canvas id="pdf-render-canvas"></canvas></div>
   </div>
 </div>
-
+<!-- POP-UP OTOMATIS JIKA PERANGKAT BELUM TERDAFTAR NOTIFIKASI -->
+<div id="notif-prompt-modal" class="notif-prompt-overlay" hidden onclick="tutupPromptNotif()">
+  <div class="notif-prompt-card" onclick="event.stopPropagation()">
+    <div class="notif-prompt-icon">
+      <i class="material-icons-round" style="font-size:28px;">notifications_active</i>
+    </div>
+    <h4>Aktifkan Notifikasi Pesan</h4>
+    <p id="notif-prompt-desc">Perangkat ini belum terdaftar untuk menerima notifikasi layar. Aktifkan sekarang agar pesan masuk tetap berbunyi meski aplikasi ditutup.</p>
+    <div class="notif-prompt-actions">
+      <button type="button" class="btn secondary" onclick="tutupPromptNotif()">Nanti Saja</button>
+      <button type="button" class="btn primary" onclick="klikAktifkanDariPrompt()">
+        <i class="material-icons-round" style="font-size:17px;">check_circle</i> Aktifkan Sekarang
+      </button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -1213,8 +1262,8 @@
   const PUSH_API_URL = 'https://didimdf.pythonanywhere.com/api/send-chat-push';
 
   async function aktifkanDanSimpanTokenFCM(userRole, phoneKey) {
-    if (!('serviceWorker' in navigator) || !('Notification' in window)) return;
-    if (Notification.permission !== 'granted') return;
+    if (!('serviceWorker' in navigator) || !('Notification' in window)) return false;
+    if (Notification.permission !== 'granted') return false;
 
     try {
       const swReg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
@@ -1225,14 +1274,69 @@
       });
 
       if (token) {
-        const path = userRole === 'admin'
-          ? 'private_chat/fcm_tokens/admin'
-          : `private_chat/fcm_tokens/users/${phoneKey}`;
-        await db.ref(path).set({ token: token, updated_at: Date.now() });
+        const tokenKey = token.replace(/[^a-zA-Z0-9]/g, '').slice(-32);
+        const basePath = userRole === 'admin'
+          ? 'private_chat/fcm_tokens/admin/tokens'
+          : `private_chat/fcm_tokens/users/${phoneKey}/tokens`;
+
+        await db.ref(`${basePath}/${tokenKey}`).set({
+          token: token,
+          updated_at: Date.now()
+        });
+        $('notif-strip').hidden = true;
+        $('notif-prompt-modal').hidden = true;
+        return true;
       }
     } catch (e) {
       console.warn('Gagal daftar FCM token:', e);
     }
+    return false;
+  }
+
+  /* Cek otomatis apakah perangkat ini sudah punya token aktif di Firebase */
+  async function periksaDanTawarkanNotif(userRole, phoneKey) {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
+
+    // Jika izin browser sudah granted, langsung daftarkan/segarkan token perangkat ini
+    if (Notification.permission === 'granted') {
+      const ok = await aktifkanDanSimpanTokenFCM(userRole, phoneKey);
+      if (ok) return;
+    }
+
+    // Jika izin masih 'default' (belum pernah klik izinkan) atau token belum masuk DB
+    const basePath = userRole === 'admin'
+      ? 'private_chat/fcm_tokens/admin/tokens'
+      : `private_chat/fcm_tokens/users/${phoneKey}/tokens`;
+
+    let sudahAdaToken = false;
+    try {
+      const snap = await db.ref(basePath).once('value');
+      sudahAdaToken = !!snap.val();
+    } catch (e) {}
+
+    if (Notification.permission === 'denied') {
+      $('notif-strip').innerHTML = `
+        <span>⚠️ Notifikasi diblokir browser. Buka pengaturan situs (ikon gembok di URL) &rarr; Izinkan Notifikasi.</span>
+      `;
+      $('notif-strip').hidden = false;
+      return;
+    }
+
+    // Munculkan strip kuning di atas & pop-up modal agar langsung diklik user/admin
+    $('notif-strip').hidden = false;
+    $('notif-prompt-desc').textContent = sudahAdaToken
+      ? 'Perangkat baru ini belum terdaftar menerima notifikasi layar. Klik tombol di bawah agar HP/Laptop ini ikut menerima pesan masuk.'
+      : 'Notifikasi layar belum aktif. Klik Aktifkan Sekarang agar pesan baru langsung berbunyi di layar perangkat Anda.';
+    $('notif-prompt-modal').hidden = false;
+  }
+
+  function tutupPromptNotif() {
+    $('notif-prompt-modal').hidden = true;
+  }
+
+  async function klikAktifkanDariPrompt() {
+    $('notif-prompt-modal').hidden = true;
+    await mintaIzinNotif();
   }
 
   function triggerPushNotif(targetRole, targetPhone, judul, isiPesan) {
@@ -1245,7 +1349,116 @@
         title: judul,
         body: isiPesan
       })
-    }).catch(() => {});
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (!res.ok) console.warn('Push notif ditolak server:', res);
+    })
+    .catch(err => console.warn('Gagal panggil API push:', err));
+  }
+
+  async function tesKirimPushNotif() {
+    if (role !== 'admin') return toast('⚠️ Khusus akun Admin.');
+    if (Notification.permission !== 'granted') {
+      await mintaIzinNotif();
+    } else {
+      await aktifkanDanSimpanTokenFCM('admin', 'ADMIN');
+    }
+
+    const snap = await db.ref('private_chat/fcm_tokens/admin/tokens').once('value');
+    if (!snap.val()) {
+      return toast('❌ Token FCM belum tersimpan. Izinkan notifikasi browser terlebih dahulu.');
+    }
+
+    toast('⏳ Mengirim sinyal ke PythonAnywhere... SEGERA TUTUP TAB INI (jeda 4 detik)!');
+    setTimeout(async () => {
+      try {
+        const res = await fetch(PUSH_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            target_role: 'admin',
+            target_phone: 'ADMIN',
+            title: '🔔 Tes Push Berhasil · Fuel Star W.A',
+            body: 'Notifikasi masuk ke semua perangkat Admin terdaftar!'
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) toast('❌ Gagal dari server: ' + (data.error || 'Unknown error'));
+      } catch (err) {
+        toast('❌ Gagal menghubungi server PythonAnywhere.');
+      }
+    }, 4000);
+  }
+
+  function triggerPushNotif(targetRole, targetPhone, judul, isiPesan) {
+    fetch(PUSH_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        target_role: targetRole,
+        target_phone: targetPhone,
+        title: judul,
+        body: isiPesan
+      })
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (!res.ok) console.warn('Push notif ditolak server:', res);
+    })
+    .catch(err => console.warn('Gagal panggil API push:', err));
+  }
+
+  async function tesKirimPushNotif() {
+    if (role !== 'admin') return toast('⚠️ Khusus akun Admin.');
+    if (Notification.permission !== 'granted') {
+      await mintaIzinNotif();
+    } else {
+      await aktifkanDanSimpanTokenFCM('admin', 'ADMIN');
+    }
+
+    const snap = await db.ref('private_chat/fcm_tokens/admin/tokens').once('value');
+    if (!snap.val()) {
+      return toast('❌ Token FCM belum tersimpan. Izinkan notifikasi browser terlebih dahulu.');
+    }
+
+    toast('⏳ Mengirim sinyal ke PythonAnywhere... SEGERA TUTUP TAB INI (jeda 4 detik)!');
+    setTimeout(async () => {
+      try {
+        const res = await fetch(PUSH_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            target_role: 'admin',
+            target_phone: 'ADMIN',
+            title: '🔔 Tes Push Berhasil · Fuel Star W.A',
+            body: 'Notifikasi masuk ke semua perangkat Admin terdaftar!'
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) toast('❌ Gagal dari server: ' + (data.error || 'Unknown error'));
+      } catch (err) {
+        toast('❌ Gagal menghubungi server PythonAnywhere.');
+      }
+    }, 4000);
+  }
+
+  function triggerPushNotif(targetRole, targetPhone, judul, isiPesan) {
+    fetch(PUSH_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        target_role: targetRole,
+        target_phone: targetPhone,
+        title: judul,
+        body: isiPesan
+      })
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (!res.ok) console.warn('Push notif ditolak server:', res);
+    })
+    .catch(err => console.warn('Gagal panggil API push:', err));
   }
 
   async function tesKirimPushNotif() {
@@ -1975,7 +2188,7 @@
     $('head-avatar').innerHTML = '<i class="material-icons-round">admin_panel_settings</i>';
     $('head-title').textContent = 'Admin Layanan BBM';
     cekStripNotif();
-    aktifkanDanSimpanTokenFCM('admin', 'ADMIN');
+    periksaDanTawarkanNotif('admin', 'ADMIN');
 
     mulaiPresence('admin', 'ADMIN');
     perbaruiHeaderStatus();
@@ -2312,7 +2525,7 @@
     $('btnClearRoom').hidden = true;
     $('menuClearRoomMobile').hidden = true;
     cekStripNotif();
-    aktifkanDanSimpanTokenFCM('user', phone);
+    periksaDanTawarkanNotif('admin', 'ADMIN');
 
     mulaiPresence('user', phone);
 
@@ -3390,7 +3603,7 @@
       }
       await roomRef.update(updates);
 
-      if (!isLawanOnline(activeRoom)) {
+      if (role === 'user' || !isLawanOnline(activeRoom)) {
         const tujuanRole = role === 'user' ? 'admin' : 'user';
         const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'Admin Layanan BBM';
         triggerPushNotif(tujuanRole, activeRoom, judulNotif, summary || 'Mengirim lampiran baru');
