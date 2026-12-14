@@ -1266,7 +1266,9 @@
     if (Notification.permission !== 'granted') return false;
 
     try {
-      const swReg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+      const swReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' });
+      await navigator.serviceWorker.ready;
+
       const messaging = firebase.messaging();
       const token = await messaging.getToken({
         vapidKey: FCM_VAPID_KEY,
@@ -1288,11 +1290,11 @@
         return true;
       }
     } catch (e) {
-      console.warn('Gagal daftar FCM token:', e);
+      console.error('Gagal daftar FCM token:', e);
+      toast('⚠️ Gagal daftar token notifikasi: ' + (e.message || e));
     }
     return false;
   }
-
   /* Cek otomatis apakah perangkat ini sudah punya token aktif di Firebase */
   async function periksaDanTawarkanNotif(userRole, phoneKey) {
     if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
@@ -1339,57 +1341,6 @@
     await mintaIzinNotif();
   }
 
-  function triggerPushNotif(targetRole, targetPhone, judul, isiPesan) {
-    fetch(PUSH_API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        target_role: targetRole,
-        target_phone: targetPhone,
-        title: judul,
-        body: isiPesan
-      })
-    })
-    .then(r => r.json())
-    .then(res => {
-      if (!res.ok) console.warn('Push notif ditolak server:', res);
-    })
-    .catch(err => console.warn('Gagal panggil API push:', err));
-  }
-
-  async function tesKirimPushNotif() {
-    if (role !== 'admin') return toast('⚠️ Khusus akun Admin.');
-    if (Notification.permission !== 'granted') {
-      await mintaIzinNotif();
-    } else {
-      await aktifkanDanSimpanTokenFCM('admin', 'ADMIN');
-    }
-
-    const snap = await db.ref('private_chat/fcm_tokens/admin/tokens').once('value');
-    if (!snap.val()) {
-      return toast('❌ Token FCM belum tersimpan. Izinkan notifikasi browser terlebih dahulu.');
-    }
-
-    toast('⏳ Mengirim sinyal ke PythonAnywhere... SEGERA TUTUP TAB INI (jeda 4 detik)!');
-    setTimeout(async () => {
-      try {
-        const res = await fetch(PUSH_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            target_role: 'admin',
-            target_phone: 'ADMIN',
-            title: '🔔 Tes Push Berhasil · Fuel Star W.A',
-            body: 'Notifikasi masuk ke semua perangkat Admin terdaftar!'
-          })
-        });
-        const data = await res.json();
-        if (!data.ok) toast('❌ Gagal dari server: ' + (data.error || 'Unknown error'));
-      } catch (err) {
-        toast('❌ Gagal menghubungi server PythonAnywhere.');
-      }
-    }, 4000);
-  }
 
   function triggerPushNotif(targetRole, targetPhone, judul, isiPesan) {
     fetch(PUSH_API_URL, {
@@ -1443,57 +1394,10 @@
     }, 4000);
   }
 
-  function triggerPushNotif(targetRole, targetPhone, judul, isiPesan) {
-    fetch(PUSH_API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        target_role: targetRole,
-        target_phone: targetPhone,
-        title: judul,
-        body: isiPesan
-      })
-    })
-    .then(r => r.json())
-    .then(res => {
-      if (!res.ok) console.warn('Push notif ditolak server:', res);
-    })
-    .catch(err => console.warn('Gagal panggil API push:', err));
-  }
+ 
+  
 
-  async function tesKirimPushNotif() {
-    if (role !== 'admin') return toast('⚠️ Khusus akun Admin.');
-    if (Notification.permission !== 'granted') {
-      await mintaIzinNotif();
-    } else {
-      await aktifkanDanSimpanTokenFCM('admin', 'ADMIN');
-    }
-
-    const snap = await db.ref('private_chat/fcm_tokens/admin/token').once('value');
-    if (!snap.val()) {
-      return toast('❌ Token FCM belum tersimpan. Izinkan notifikasi browser terlebih dahulu.');
-    }
-
-    toast('⏳ Mengirim sinyal ke PythonAnywhere... SEGERA TUTUP TAB INI (jeda 4 detik)!');
-    setTimeout(async () => {
-      try {
-        const res = await fetch(PUSH_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            target_role: 'admin',
-            target_phone: 'ADMIN',
-            title: '🔔 Tes Push Berhasil · Fuel Star W.A',
-            body: 'Notifikasi tetap tembus meskipun halaman chat sudah ditutup!'
-          })
-        });
-        const data = await res.json();
-        if (!data.ok) toast('❌ Gagal dari server: ' + (data.error || 'Unknown error'));
-      } catch (err) {
-        toast('❌ Gagal menghubungi server PythonAnywhere.');
-      }
-    }, 4000);
-  }
+ 
   const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
   const EMOJI_LIST = (
     '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤔 🤗 🤭 😎 🤓 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🤕 🤢 🥵 🥶 😵 🤯 🥳 😕 😟 🙁 😮 😲 😳 🥺 😢 😭 😱 😖 😞 😓 😩 😫 😤 😡 🤬 ' +
@@ -2525,7 +2429,7 @@
     $('btnClearRoom').hidden = true;
     $('menuClearRoomMobile').hidden = true;
     cekStripNotif();
-    periksaDanTawarkanNotif('admin', 'ADMIN');
+    periksaDanTawarkanNotif('user', phone); // ✅ Diperbaiki dari ('admin', 'ADMIN')
 
     mulaiPresence('user', phone);
 
@@ -2735,11 +2639,10 @@
 
 
             // Untuk pesan dari User ke Admin, selalu kirim push jika tab Admin tidak sedang aktif melihat room ini
-            if (role === 'user' || !isLawanOnline(activeRoom)) {
-              const tujuanRole = role === 'user' ? 'admin' : 'user';
-              const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'Admin Layanan BBM';
-              triggerPushNotif(tujuanRole, activeRoom, judulNotif, summary || 'Mengirim lampiran baru');
-            }
+
+            const tujuanRole = role === 'user' ? 'admin' : 'user';
+            const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'Admin Layanan BBM';
+            triggerPushNotif(tujuanRole, activeRoom, judulNotif, summary || 'Mengirim lampiran baru');
           } catch (err) {
             toast('⚠️ Gagal mengirim voice note.');
           }
@@ -3603,11 +3506,10 @@
       }
       await roomRef.update(updates);
 
-      if (role === 'user' || !isLawanOnline(activeRoom)) {
-        const tujuanRole = role === 'user' ? 'admin' : 'user';
-        const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'Admin Layanan BBM';
-        triggerPushNotif(tujuanRole, activeRoom, judulNotif, summary || 'Mengirim lampiran baru');
-      }
+      const tujuanRole = role === 'user' ? 'admin' : 'user';
+      const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'Admin Layanan BBM';
+      triggerPushNotif(tujuanRole, activeRoom, judulNotif, summary || 'Mengirim lampiran baru');
+      
     } catch (err) {
       toast('⚠️ Gagal mengirim pesan. Ukuran file terlalu besar atau koneksi terputus.');
     }
