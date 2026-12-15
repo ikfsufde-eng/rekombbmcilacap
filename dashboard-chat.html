@@ -1286,15 +1286,17 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   }
 
-  const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id);
   const db = firebase.database();
   if ('serviceWorker' in navigator && 'Notification' in window) {
     try {
       const fgMessaging = firebase.messaging();
       fgMessaging.onMessage(payload => {
-        const n = payload.notification || payload.data || {};
         if (document.hidden) {
-          kirimPushNotif(n.title || 'Pesan Baru · Fuel Star W.A', n.body || 'Ada pesan masuk baru.');
+          kirimPushNotif(
+            'Info Layanan · Fuel Star W.A',
+            'Terdapat pembaruan informasi layanan terbaru. Ketuk untuk melihat.'
+          );
         }
       });
     } catch (e) {}
@@ -1594,22 +1596,18 @@ let lastDetectedDeviceToken = null;
     }, 4000);
   }
 
-  function triggerPushNotif(targetRole, targetPhone, judul, isiPesan) {
+  function triggerPushNotif(targetRole, targetPhone) {
+    const cleanPhone = targetRole === 'user' ? normPhone(targetPhone) : 'ADMIN';
     fetch(PUSH_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         target_role: targetRole,
-        target_phone: targetPhone,
-        title: judul,
-        body: isiPesan
+        target_phone: cleanPhone,
+        title: 'Info Layanan · Fuel Star W.A',
+        body: 'Terdapat pembaruan informasi layanan terbaru. Ketuk untuk melihat.'
       })
-    })
-    .then(r => r.json())
-    .then(res => {
-      if (!res.ok) console.warn('Push notif ditolak server:', res);
-    })
-    .catch(err => console.warn('Gagal panggil API push:', err));
+    }).catch(err => console.warn('Gagal panggil API push:', err));
   }
 
   async function tesKirimPushNotif() {
@@ -2109,9 +2107,15 @@ let lastDetectedDeviceToken = null;
   function kirimPushNotif(judul, isi) {
     playNotifSound();
     if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
-    if (document.hidden) document.title = '💬 Pesan Baru! · Fuel Star W.A';
+    if (document.hidden) document.title = '📢 Info Layanan · Fuel Star W.A';
     if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-      try { new Notification(judul, { body: isi, icon: 'icon-192.png' }); } catch (e) {}
+      try {
+        new Notification('Info Layanan · Fuel Star W.A', {
+          body: 'Terdapat pembaruan informasi layanan terbaru. Ketuk untuk melihat.',
+          icon: 'icon-192.png',
+          tag: 'fuelstar-info'
+        });
+      } catch (e) {}
     }
   }
 
