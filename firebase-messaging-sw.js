@@ -12,13 +12,13 @@ const messaging = firebase.messaging();
 // Wajib untuk Android agar notifikasi tetap muncul saat Chrome ditutup/background
 messaging.onBackgroundMessage(function(payload) {
   const n = payload.data || payload.notification || {};
-  const title = n.title || 'Pesan Baru · Fuel Star W.A';
+  const title = 'Info';
   const options = {
-    body: n.body || 'Ada pesan masuk baru.',
+    body: 'Terdapat pembaruan informasi layanan terbaru.',
     icon: 'https://ikfsufde-eng.github.io/rekombbmcilacap/icon-192.png',
     badge: 'https://ikfsufde-eng.github.io/rekombbmcilacap/icon-192.png',
     vibrate: [200, 100, 200],
-    tag: 'fuelstar-chat',
+    tag: 'fuelstar-info',
     renotify: true,
     requireInteraction: true,
     data: {
