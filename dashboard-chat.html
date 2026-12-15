@@ -2346,7 +2346,7 @@ let lastDetectedDeviceToken = null;
     $('menuClearRoomMobile').hidden = true;
     $('pinned-banner').hidden = true;
     $('head-avatar').innerHTML = '<i class="material-icons-round">admin_panel_settings</i>';
-    $('head-title').textContent = 'Admin Layanan BBM';
+    $('head-title').textContent = 'CS';
     cekStripNotif();
     periksaDanTawarkanNotif('admin', 'ADMIN');
 
@@ -2667,7 +2667,7 @@ let lastDetectedDeviceToken = null;
     $('btnClearRoom').hidden = true;
     $('menuClearRoomMobile').hidden = true;
     $('head-avatar').innerHTML = '<i class="material-icons-round">admin_panel_settings</i>';
-    $('head-title').textContent = 'Admin Layanan BBM';
+    $('head-title').textContent = 'CS';
     perbaruiHeaderStatus();
     renderRoomList();
   }
@@ -2690,7 +2690,7 @@ let lastDetectedDeviceToken = null;
     mulaiPresence('user', phone);
 
     $('head-avatar').innerHTML = '<i class="material-icons-round">support_agent</i>';
-    $('head-title').textContent = 'Admin Layanan BBM';
+    $('head-title').textContent = 'CS';
     perbaruiHeaderStatus();
 
     $('workspace').className = 'workspace user-mode';
@@ -2897,7 +2897,7 @@ let lastDetectedDeviceToken = null;
             // Untuk pesan dari User ke Admin, selalu kirim push jika tab Admin tidak sedang aktif melihat room ini
 
             const tujuanRole = role === 'user' ? 'admin' : 'user';
-            const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'Admin Layanan BBM';
+            const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'CS';
             triggerPushNotif(tujuanRole, activeRoom, judulNotif, summary || 'Mengirim lampiran baru');
           } catch (err) {
             toast('⚠️ Gagal mengirim voice note.');
@@ -3763,7 +3763,7 @@ let lastDetectedDeviceToken = null;
       await roomRef.update(updates);
 
       const tujuanRole = role === 'user' ? 'admin' : 'user';
-      const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'Admin Layanan BBM';
+      const judulNotif = role === 'user' ? `Pesan dari ${myName}` : 'CS';
       triggerPushNotif(tujuanRole, activeRoom, judulNotif, summary || 'Mengirim lampiran baru');
       
     } catch (err) {
