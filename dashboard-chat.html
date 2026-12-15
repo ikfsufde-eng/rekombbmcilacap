@@ -815,6 +815,19 @@
 </style>
 </head>
 <body>
+<!-- LAYAR DARURAT / MODE PERBAIKAN SISTEM -->
+<div id="maintenance-screen" hidden style="position:fixed; inset:0; z-index:99999; background:#0f172a; color:#f8fafc; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; font-family:inherit;">
+  <div style="width:72px; height:72px; border-radius:20px; background:rgba(245,158,11,0.15); color:#fbbf24; display:flex; align-items:center; justify-content:center; margin-bottom:18px;">
+    <i class="material-icons-round" style="font-size:40px;">engineering</i>
+  </div>
+  <h2 style="margin:0 0 10px; font-size:1.35rem; font-weight:700; color:#ffffff;">Layanan Sedang Dalam Perbaikan</h2>
+  <p style="margin:0 0 22px; max-width:380px; font-size:0.88rem; line-height:1.6; color:#cbd5e1;">
+    Mohon maaf atas ketidaknyamanannya. Sistem komunikasi &amp; layanan sedang dalam proses pemeliharaan dan peningkatan keamanan server. Silakan coba kembali beberapa saat lagi.
+  </p>
+  <div style="font-size:0.75rem; color:#64748b; background:rgba(255,255,255,0.05); padding:8px 14px; border-radius:999px;">
+    Kode Status: 503 · Pemeliharaan Terjadwal
+  </div>
+</div>
 
 <!-- ═══ 1. HALAMAN LOGIN ═══ -->
 <div id="login-screen" class="login-screen">
@@ -998,13 +1011,24 @@
         <button class="btn navy sm" style="width:100%;" onclick="simpanKode()">
           <i class="material-icons-round" style="font-size:16px;">save</i> Simpan Perubahan Kode
         </button>
+        <div style="margin-top:16px; padding:12px; border:1.5px solid #fecaca; background:#fef2f2; border-radius:12px;">
+          <div style="font-weight:700; font-size:0.82rem; color:#991b1b; display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+            <i class="material-icons-round" style="font-size:18px;">warning</i> ZONA DARURAT PRIVASI
+          </div>
+          <p style="margin:0 0 10px; font-size:0.74rem; color:#7f1d1d; line-height:1.45;">
+            Menghapus permanen seluruh akun terdaftar, riwayat percakapan, token perangkat, dan mengunci dashboard ke mode <b>Dalam Perbaikan</b>.
+          </p>
+          <button type="button" onclick="aktifkanModeDaruratHapusSemua()" style="width:100%; padding:10px 12px; border:none; border-radius:9px; background:#dc2626; color:#ffffff; font-weight:700; font-size:0.8rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+            <i class="material-icons-round" style="font-size:18px;">delete_forever</i> HAPUS SEMUA AKUN &amp; KUNCI APLIKASI
+          </button>
+        </div>
 
         <!-- TOMBOL SEMENTARA TES PUSH NOTIF FCM -->
         <button class="btn primary sm" style="width:100%; margin-top:8px;" onclick="tesKirimPushNotif()">
           <i class="material-icons-round" style="font-size:16px;">notifications_active</i> Tes Kirim Push Notif (Tutup Tab Setelah Klik)
         </button>
       </div>
-
+      
       <div class="cfg-card">
         <div>
           <h4>📱 Konfigurasi Nomor Telepon Terdaftar</h4>
@@ -1288,6 +1312,75 @@
 
 const $ = id => document.getElementById(id);
   const db = firebase.database();
+  /* =====================================================================
+     PEMANTAU MODE PERBAIKAN / LOCKDOWN REAL-TIME (BERLAKU UNTUK SEMUA)
+     ===================================================================== */
+  db.ref('private_chat/system_status/maintenance').on('value', (snap) => {
+    const isMaintenance = snap.val() === true;
+    const screen = $('maintenance-screen');
+    if (!screen) return;
+
+    if (isMaintenance) {
+      // Hapus sesi login lokal di perangkat ini agar tidak bisa bypass
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+      } catch (e) {}
+
+      // Tampilkan layar dalam perbaikan
+      screen.hidden = false;
+    } else {
+      screen.hidden = true;
+    }
+  });
+
+  /* =====================================================================
+     FUNGSI TOMBOL DARURAT KHUSUS ADMIN
+     ===================================================================== */
+  async function aktifkanModeDaruratHapusSemua() {
+    if (role !== 'admin') {
+      toast('⛔ Akses ditolak: Hanya Admin yang dapat menjalankan fitur ini.');
+      return;
+    }
+
+    const konfirmasi1 = confirm(
+      '⚠️ PERINGATAN DARURAT!\n\n' +
+      'Tindakan ini akan MENGHAPUS PERMANEN:\n' +
+      '1. Semua data akun pengguna terdaftar\n' +
+      '2. Seluruh riwayat percakapan (chat)\n' +
+      '3. Semua token notifikasi perangkat\n' +
+      '4. Mengunci dashboard ke halaman "Dalam Perbaikan"\n\n' +
+      'Lanjutkan?'
+    );
+    if (!konfirmasi1) return;
+
+    const kodeVerifikasi = prompt('Ketik kata: HAPUS SEMUA untuk mengeksekusi penghapusan permanen:');
+    if (kodeVerifikasi !== 'HAPUS SEMUA') {
+      toast('❌ Eksekusi darurat dibatalkan (kata kunci tidak sesuai).');
+      return;
+    }
+
+    try {
+      toast('⏳ Menghapus seluruh database & mengaktifkan mode perbaikan...');
+
+      // Timpa seluruh node private_chat hanya dengan status maintenance = true
+      // (Otomatis menghapus rooms, messages, registered_phones, fcm_tokens, dll.)
+      await db.ref('private_chat').set({
+        system_status: {
+          maintenance: true,
+          locked_at: Date.now()
+        }
+      });
+
+      localStorage.clear();
+      sessionStorage.clear();
+      alert('✅ Seluruh data berhasil dimusnahkan dan aplikasi telah dikunci ke mode Dalam Perbaikan.');
+      location.reload();
+    } catch (err) {
+      console.error('Gagal eksekusi darurat:', err);
+      toast('❌ Gagal menghapus database: ' + ((err && err.message) || err));
+    }
+  }
   if ('serviceWorker' in navigator && 'Notification' in window) {
     try {
       const fgMessaging = firebase.messaging();
