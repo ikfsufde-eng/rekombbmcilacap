@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>""</title>
 <meta name="theme-color" content="#008069">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -1321,19 +1321,18 @@ const $ = id => document.getElementById(id);
     if (!screen) return;
 
     if (isMaintenance) {
-      // Hapus sesi login lokal di perangkat ini agar tidak bisa bypass
       try {
         localStorage.clear();
         sessionStorage.clear();
       } catch (e) {}
-
-      // Tampilkan layar dalam perbaikan
+      if (typeof keluarChat === 'function' && role) {
+        keluarChat();
+      }
       screen.hidden = false;
     } else {
       screen.hidden = true;
     }
   });
-
   /* =====================================================================
      FUNGSI TOMBOL DARURAT KHUSUS ADMIN
      ===================================================================== */
@@ -3913,6 +3912,23 @@ let lastDetectedDeviceToken = null;
     prosesLogin(true);
   }
 })();
+  /* Kunci bilah header chat tetap di atas saat keyboard HP Android muncul */
+  if (window.visualViewport) {
+    const syncViewportHeight = () => {
+      const h = window.visualViewport.height + 'px';
+      document.documentElement.style.height = h;
+      document.body.style.height = h;
+      const appEl = $('chat-app');
+      if (appEl) appEl.style.height = h;
+      window.scrollTo(0, 0);
+
+      const msgBox = $('messages');
+      if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+    };
+
+    window.visualViewport.addEventListener('resize', syncViewportHeight);
+    window.visualViewport.addEventListener('scroll', () => window.scrollTo(0, 0));
+  }
 </script>
 </body>
 </html>
