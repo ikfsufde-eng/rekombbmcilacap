@@ -1171,10 +1171,10 @@
         <button type="button" id="btnEmoji" class="attach-btn" onclick="toggleEmojiPanel()" title="Sisipkan Emoji">
           <i class="material-icons-round" style="font-size:23px;">emoji_emotions</i>
         </button>
-        <button type="button" id="btnPickImg" class="attach-btn" onclick="$('inp-image').click()" title="Kirim Gambar / Foto">
+        <button type="button" id="btnPickImg" class="attach-btn" onclick="isOpeningPicker=true; $('inp-image').click()" title="Kirim Gambar / Foto">
           <i class="material-icons-round" style="font-size:23px;">add_photo_alternate</i>
         </button>
-        <button type="button" id="btnPickDoc" class="attach-btn" onclick="$('inp-doc').click()" title="Kirim Dokumen (PDF, Word, Excel)">
+        <button type="button" id="btnPickDoc" class="attach-btn" onclick="isOpeningPicker=true; $('inp-doc').click()" title="Kirim Dokumen (PDF, Word, Excel)">
           <i class="material-icons-round" style="font-size:23px;">attach_file</i>
         </button>
 
@@ -1397,6 +1397,41 @@ const $ = id => document.getElementById(id);
   const DEFAULT_ADMIN_CODE = 'ADMIN2026';
   const DEFAULT_TARGET_CODE = 'CILACAP99';
   const BASE_TITLE = ' Fuel Star W.A';
+  const HOME_URL = 'https://ikfsufde-eng.github.io/rekombbmcilacap/';
+const REDIRECT_ON_RETURN_KEY = 'fuelstar_redirect_home';
+let isOpeningPicker = false;
+
+// Jika tab sebelumnya sudah pernah ditinggalkan/ditutup, langsung kembalikan ke halaman awal
+if (sessionStorage.getItem(REDIRECT_ON_RETURN_KEY) === '1') {
+  sessionStorage.removeItem(REDIRECT_ON_RETURN_KEY);
+  window.location.replace(HOME_URL);
+}
+
+// Tandai halaman tidak lagi tampil saat tab ditutup / pindah aplikasi
+window.addEventListener('pagehide', () => {
+  if (!isOpeningPicker) {
+    sessionStorage.setItem(REDIRECT_ON_RETURN_KEY, '1');
+  }
+});
+
+// Saat halaman sempat tidak tampil lalu dibuka kembali
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (!isOpeningPicker) {
+      sessionStorage.setItem(REDIRECT_ON_RETURN_KEY, '1');
+    }
+  } else {
+    // Jika user kembali dari galeri/dokumen, batalkan redirect
+    if (isOpeningPicker) {
+      isOpeningPicker = false;
+      return;
+    }
+    if (sessionStorage.getItem(REDIRECT_ON_RETURN_KEY) === '1') {
+      sessionStorage.removeItem(REDIRECT_ON_RETURN_KEY);
+      window.location.replace(HOME_URL);
+    }
+  }
+});
   const FONT_STORAGE_KEY = 'fuelstar_chat_font_size';
 
   // TARUH DI SINI (Tepat di bawah FONT_STORAGE_KEY):
@@ -3928,6 +3963,7 @@ let lastDetectedDeviceToken = null;
 
     window.visualViewport.addEventListener('resize', syncViewportHeight);
     window.visualViewport.addEventListener('scroll', () => window.scrollTo(0, 0));
+    window.location.replace(HOME_URL);
   }
 </script>
 </body>
