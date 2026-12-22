@@ -1398,40 +1398,33 @@ const $ = id => document.getElementById(id);
   const DEFAULT_TARGET_CODE = 'CILACAP99';
   const BASE_TITLE = ' Fuel Star W.A';
   const HOME_URL = 'https://ikfsufde-eng.github.io/rekombbmcilacap/';
-const REDIRECT_ON_RETURN_KEY = 'fuelstar_redirect_home';
-let isOpeningPicker = false;
-
-// Jika tab sebelumnya sudah pernah ditinggalkan/ditutup, langsung kembalikan ke halaman awal
-if (sessionStorage.getItem(REDIRECT_ON_RETURN_KEY) === '1') {
-  sessionStorage.removeItem(REDIRECT_ON_RETURN_KEY);
-  window.location.replace(HOME_URL);
-}
-
-// Tandai halaman tidak lagi tampil saat tab ditutup / pindah aplikasi
-window.addEventListener('pagehide', () => {
-  if (!isOpeningPicker) {
-    sessionStorage.setItem(REDIRECT_ON_RETURN_KEY, '1');
-  }
-});
-
-// Saat halaman sempat tidak tampil lalu dibuka kembali
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    if (!isOpeningPicker) {
-      sessionStorage.setItem(REDIRECT_ON_RETURN_KEY, '1');
+  let isOpeningPicker = false;
+  let leftPageAt = 0;
+  
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      // Catat waktu saat halaman benar-benar disembunyikan (bukan sedang pilih file)
+      if (!isOpeningPicker) {
+        leftPageAt = Date.now();
+      }
+    } else {
+      // Abaikan jika baru kembali dari galeri/dokumen
+      if (isOpeningPicker) {
+        isOpeningPicker = false;
+        leftPageAt = 0;
+        return;
+      }
+  
+      // Hanya redirect jika tab ditinggalkan lebih dari 2 detik
+      // (mencegah mental karena pop-up izin notifikasi / dialog browser)
+      if (leftPageAt > 0 && (Date.now() - leftPageAt) > 2000) {
+        leftPageAt = 0;
+        window.location.replace(HOME_URL);
+        return;
+      }
+      leftPageAt = 0;
     }
-  } else {
-    // Jika user kembali dari galeri/dokumen, batalkan redirect
-    if (isOpeningPicker) {
-      isOpeningPicker = false;
-      return;
-    }
-    if (sessionStorage.getItem(REDIRECT_ON_RETURN_KEY) === '1') {
-      sessionStorage.removeItem(REDIRECT_ON_RETURN_KEY);
-      
-    }
-  }
-});
+  });
   const FONT_STORAGE_KEY = 'fuelstar_chat_font_size';
 
   // TARUH DI SINI (Tepat di bawah FONT_STORAGE_KEY):
