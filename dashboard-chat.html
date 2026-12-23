@@ -1401,28 +1401,28 @@ const $ = id => document.getElementById(id);
   let isOpeningPicker = false;
   let leftPageAt = 0;
   
-  document.addEventListener('visibilitychange', () => {
+ 
+document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      // Catat waktu saat halaman benar-benar disembunyikan (bukan sedang pilih file)
       if (!isOpeningPicker) {
         leftPageAt = Date.now();
       }
     } else {
-      // Abaikan jika baru kembali dari galeri/dokumen
       if (isOpeningPicker) {
         isOpeningPicker = false;
         leftPageAt = 0;
         return;
       }
-  
-      // Hanya redirect jika tab ditinggalkan lebih dari 2 detik
-      // (mencegah mental karena pop-up izin notifikasi / dialog browser)
+
       if (leftPageAt > 0 && (Date.now() - leftPageAt) > 2000) {
         leftPageAt = 0;
         window.location.replace(HOME_URL);
         return;
       }
+
       leftPageAt = 0;
+      document.title = BASE_TITLE;
+      if (activeRoom) tandaiPesanLawanTerbaca(activeRoom);
     }
   });
   const FONT_STORAGE_KEY = 'fuelstar_chat_font_size';
@@ -2239,7 +2239,7 @@ let lastDetectedDeviceToken = null;
     }
   }
 
-  document.addEventListener('visibilitychange', () => {
+  
     if (!document.hidden) {
       document.title = BASE_TITLE;
       if (activeRoom) tandaiPesanLawanTerbaca(activeRoom);
