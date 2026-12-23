@@ -1171,10 +1171,10 @@
         <button type="button" id="btnEmoji" class="attach-btn" onclick="toggleEmojiPanel()" title="Sisipkan Emoji">
           <i class="material-icons-round" style="font-size:23px;">emoji_emotions</i>
         </button>
-        <button type="button" id="btnPickImg" class="attach-btn" onclick="isOpeningPicker=true; $('inp-image').click()" title="Kirim Gambar / Foto">
+        <button type="button" id="btnPickImg" class="attach-btn" onclick="$('inp-image').click()" title="Kirim Gambar / Foto">
           <i class="material-icons-round" style="font-size:23px;">add_photo_alternate</i>
         </button>
-        <button type="button" id="btnPickDoc" class="attach-btn" onclick="isOpeningPicker=true; $('inp-doc').click()" title="Kirim Dokumen (PDF, Word, Excel)">
+        <button type="button" id="btnPickDoc" class="attach-btn" onclick="$('inp-doc').click()" title="Kirim Dokumen (PDF, Word, Excel)">
           <i class="material-icons-round" style="font-size:23px;">attach_file</i>
         </button>
 
@@ -1397,34 +1397,6 @@ const $ = id => document.getElementById(id);
   const DEFAULT_ADMIN_CODE = 'ADMIN2026';
   const DEFAULT_TARGET_CODE = 'CILACAP99';
   const BASE_TITLE = ' Fuel Star W.A';
-  const HOME_URL = 'https://ikfsufde-eng.github.io/rekombbmcilacap/';
-  let isOpeningPicker = false;
-  let leftPageAt = 0;
-  
- 
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      if (!isOpeningPicker) {
-        leftPageAt = Date.now();
-      }
-    } else {
-      if (isOpeningPicker) {
-        isOpeningPicker = false;
-        leftPageAt = 0;
-        return;
-      }
-
-      if (leftPageAt > 0 && (Date.now() - leftPageAt) > 2000) {
-        leftPageAt = 0;
-        window.location.replace(HOME_URL);
-        return;
-      }
-
-      leftPageAt = 0;
-      document.title = BASE_TITLE;
-      if (activeRoom) tandaiPesanLawanTerbaca(activeRoom);
-    }
-  });
   const FONT_STORAGE_KEY = 'fuelstar_chat_font_size';
 
   // TARUH DI SINI (Tepat di bawah FONT_STORAGE_KEY):
@@ -2239,8 +2211,12 @@ let lastDetectedDeviceToken = null;
     }
   }
 
-  
-    
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      document.title = BASE_TITLE;
+      if (activeRoom) tandaiPesanLawanTerbaca(activeRoom);
+    }
+  });
 
   /* ── SISTEM PRESENCE ONLINE / OFFLINE REAL-TIME ── */
   function mulaiPresence(userRole, phoneKey) {
@@ -3952,7 +3928,6 @@ let lastDetectedDeviceToken = null;
 
     window.visualViewport.addEventListener('resize', syncViewportHeight);
     window.visualViewport.addEventListener('scroll', () => window.scrollTo(0, 0));
-    
   }
 </script>
 </body>
