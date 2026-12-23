@@ -1384,11 +1384,9 @@ const $ = id => document.getElementById(id);
     try {
       const fgMessaging = firebase.messaging();
       fgMessaging.onMessage(payload => {
-        if (document.hidden) {
-          kirimPushNotif(
-            'Info Layanan · Fuel Star W.A',
-            'Terdapat pembaruan informasi layanan terbaru. Ketuk untuk melihat.'
-          );
+        // Saat tab di background, biarkan Service Worker FCM yang menampilkan banner (agar tidak dobel)
+        if (!document.hidden) {
+          playNotifSound();
         }
       });
     } catch (e) {}
@@ -2214,7 +2212,11 @@ let lastDetectedDeviceToken = null;
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       document.title = BASE_TITLE;
-      if (activeRoom) tandaiPesanLawanTerbaca(activeRoom);
+      if (role === 'admin' && activeRoom) {
+        kembaliKeList();
+      } else if (activeRoom) {
+        tandaiPesanLawanTerbaca(activeRoom);
+      }
     }
   });
 
