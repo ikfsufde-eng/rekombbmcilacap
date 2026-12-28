@@ -2984,7 +2984,7 @@ let lastDetectedDeviceToken = null;
         if (!shouldSendRec || !audioChunks.length) return;
 
         const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-        if (blob.size > 3 * 1024 * 1024) return toast('⚠️ Durasi voice note terlalu panjang.');
+        if (blob.size > 6 * 1024 * 1024) return toast('⚠️ Durasi voice note terlalu panjang.');
 
         const reader = new FileReader();
         reader.onloadend = async () => {
