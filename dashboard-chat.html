@@ -2209,22 +2209,32 @@ let lastDetectedDeviceToken = null;
     }
   }
 
-  let sempatDitutup = false;
+  let waktuDitutup = 0;
+  const BATAS_REDIRECT_MS = 10 * 60 * 1000; // 10 menit (600.000 ms)
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      // Saat ditutup / di-minimize: biarkan, jangan lakukan apa-apa
-      sempatDitutup = true;
-    } else if (sempatDitutup) {
-      // Begitu dibuka kembali: langsung arahkan ke index.html
-      sempatDitutup = false;
-      window.location.replace('index.html');
+      // Catat waktu tepat saat halaman ditutup / di-minimize
+      waktuDitutup = Date.now();
+    } else if (waktuDitutup > 0) {
+      const lamaDitutup = Date.now() - waktuDitutup;
+      waktuDitutup = 0;
+
+      if (lamaDitutup >= BATAS_REDIRECT_MS) {
+        // Jika sudah ditutup >= 10 menit, langsung arahkan ke index.html
+        window.location.replace('index.html');
+      } else {
+        // Jika kurang dari 10 menit, tetap di halaman chat seperti biasa
+        document.title = BASE_TITLE;
+        if (activeRoom) tandaiPesanLawanTerbaca(activeRoom);
+      }
     }
   });
 
   // Pengaman tambahan khusus Chrome Android / PWA saat balik dari cache (bfcache)
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted) {
+    if (e.persisted && waktuDitutup > 0 && (Date.now() - waktuDitutup) >= BATAS_REDIRECT_MS) {
+      waktuDitutup = 0;
       window.location.replace('index.html');
     }
   });
