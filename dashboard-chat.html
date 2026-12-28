@@ -1102,6 +1102,18 @@
       <div class="cfg-card">
         <div>
           <h4>🧹 Pembersihan Obrolan (Hemat Kuota)</h4>
+          <div class="field-group" style="margin-top:12px; margin-bottom:8px;">
+            <label for="cfg-redirect-minutes">Batas Waktu Reload Otomatis ke Halaman Utama (Menit):</label>
+            <div style="display:flex; gap:6px;">
+              <input type="number" id="cfg-redirect-minutes" class="inp" min="0" max="1440" value="10" style="padding:8px 10px; font-size:0.8rem;" placeholder="10">
+              <button type="button" class="btn primary sm" onclick="simpanBatasRedirect()">
+                <i class="material-icons-round" style="font-size:16px;">check</i> Atur
+              </button>
+            </div>
+            <small style="display:block; margin-top:4px; font-size:0.71rem; color:#64748b;">
+              Isi <b>0</b> jika ingin menonaktifkan redirect/reload otomatis.
+            </small>
+          </div>
           <div class="field-group" style="margin-bottom:8px;">
             <label>Hapus Otomatis Pesan Lebih Lama Dari:</label>
             <div style="display:flex; gap:6px;">
@@ -2347,9 +2359,22 @@ let lastDetectedDeviceToken = null;
   }
 
   let waktuDitutup = 0;
-  const BATAS_REDIRECT_MS = 10 * 60 * 1000; // 10 menit (600.000 ms)
+  let batasRedirectMenit = 10;
+  let batasRedirectMs = 10 * 60 * 1000;
 
-  document.addEventListener('visibilitychange', () => {
+  // Dengarkan perubahan batas menit dari Firebase secara real-time
+  db.ref('private_chat/config/redirect_minutes').on('value', (snap) => {
+    const val = snap.val();
+    const menit = (val === null || val === undefined || isNaN(Number(val))) ? 10 : Math.max(0, Number(val));
+    batasRedirectMenit = menit;
+    batasRedirectMs = menit * 60 * 1000;
+
+    if ($('cfg-redirect-minutes')) {
+      $('cfg-redirect-minutes').value = String(menit);
+    }
+  });
+
+ document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       // Catat waktu tepat saat halaman ditutup / di-minimize
       waktuDitutup = Date.now();
@@ -2357,8 +2382,8 @@ let lastDetectedDeviceToken = null;
       const lamaDitutup = Date.now() - waktuDitutup;
       waktuDitutup = 0;
 
-      if (lamaDitutup >= BATAS_REDIRECT_MS) {
-        // Jika sudah ditutup >= 10 menit, langsung arahkan ke index.html
+      // ✅ Diperbaiki: cek batasRedirectMs > 0 dan ganti BATAS_REDIRECT_MS -> batasRedirectMs
+      if (batasRedirectMs > 0 && lamaDitutup >= batasRedirectMs) {
         window.location.replace('index.html');
       } else {
         document.title = BASE_TITLE;
@@ -2370,7 +2395,8 @@ let lastDetectedDeviceToken = null;
 
   // Pengaman tambahan khusus Chrome Android / PWA saat balik dari cache (bfcache)
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted && waktuDitutup > 0 && (Date.now() - waktuDitutup) >= BATAS_REDIRECT_MS) {
+    // ✅ Diperbaiki: cek batasRedirectMs > 0 dan ganti BATAS_REDIRECT_MS -> batasRedirectMs
+    if (e.persisted && batasRedirectMs > 0 && waktuDitutup > 0 && (Date.now() - waktuDitutup) >= batasRedirectMs) {
       waktuDitutup = 0;
       window.location.replace('index.html');
     }
@@ -2672,7 +2698,19 @@ let lastDetectedDeviceToken = null;
       toast('✅ Pembersihan otomatis dinonaktifkan.');
     }
   }
+  async function simpanBatasRedirect() {
+    const menit = parseInt($('cfg-redirect-minutes').value, 10);
+    if (isNaN(menit) || menit < 0) return toast('⚠️ Masukkan angka menit yang valid (0 atau lebih).');
 
+    await db.ref('private_chat/config').update({ redirect_minutes: menit });
+    configData.redirect_minutes = menit;
+
+    if (menit === 0) {
+      toast('✅ Redirect/reload otomatis dinonaktifkan.');
+    } else {
+      toast(`✅ Batas waktu reload otomatis diatur menjadi ${menit} menit.`);
+    }
+  }
   function buatRingkasanPesan(m) {
     if (!m) return 'Belum ada percakapan';
     let summary = m.text || '';
