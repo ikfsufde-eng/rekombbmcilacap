@@ -2210,7 +2210,7 @@ let lastDetectedDeviceToken = null;
   }
 
   let waktuDitutup = 0;
-  const BATAS_REDIRECT_MS = 10 * 60 * 1000; // 10 menit (600.000 ms)
+  const BATAS_REDIRECT_MS = 3 * 60 * 1000; // 10 menit (600.000 ms)
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
