@@ -867,7 +867,27 @@
     color: #dc2626 !important;
     font-weight: 800;
   }
-  
+  /* Efek overlay saat file diseret ke jendela chat (PC) */
+  #chat-panel.drag-over {
+    position: relative;
+  }
+  #chat-panel.drag-over::after {
+    content: "Lepaskan file di sini (Gambar, PDF, Word, Excel)";
+    position: absolute;
+    inset: 10px;
+    background: rgba(0, 168, 132, 0.14);
+    border: 2px dashed var(--wa-green, #00a884);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #0b141a;
+    backdrop-filter: blur(2px);
+    z-index: 9999;
+    pointer-events: none;
+  }
 </style>
 </head>
 <body>
@@ -4202,6 +4222,60 @@ let lastDetectedDeviceToken = null;
     window.visualViewport.addEventListener('resize', syncViewportHeight);
     window.visualViewport.addEventListener('scroll', () => window.scrollTo(0, 0));
   }
+  // Drag & Drop File di PC (Gambar, PDF, Word, Excel)
+  const dropArea = document.getElementById('chat-panel') || document.body;
+  let dragCounter = 0;
+
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evName => {
+    dropArea.addEventListener(evName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+  });
+
+  dropArea.addEventListener('dragenter', (e) => {
+    if (!e.dataTransfer || !e.dataTransfer.types.includes('Files')) return;
+    dragCounter++;
+    dropArea.classList.add('drag-over');
+  });
+
+  dropArea.addEventListener('dragleave', () => {
+    dragCounter = Math.max(0, dragCounter - 1);
+    if (dragCounter === 0) dropArea.classList.remove('drag-over');
+  });
+
+  dropArea.addEventListener('drop', (e) => {
+    dragCounter = 0;
+    dropArea.classList.remove('drag-over');
+
+    // Abaikan jika input bar belum aktif / belum masuk ruang chat
+    const inputBar = document.getElementById('input-bar');
+    if (!inputBar || inputBar.hidden) return;
+
+    const files = e.dataTransfer?.files;
+    if (!files || !files.length) return;
+
+    const file = files[0];
+    const isImage = file.type.startsWith('image/');
+    const isDoc = /\.(pdf|doc|docx|xls|xlsx)$/i.test(file.name) ||
+      ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'].includes(file.type);
+
+    // Masukkan file ke input asli agar fungsi pilihGambar / pilihDokumen lama langsung jalan
+    const dt = new DataTransfer();
+    dt.items.add(file);
+
+    if (isImage) {
+      const inp = document.getElementById('inp-image');
+      inp.files = dt.files;
+      inp.dispatchEvent(new Event('change'));
+    } else if (isDoc) {
+      const inp = document.getElementById('inp-doc');
+      inp.files = dt.files;
+      inp.dispatchEvent(new Event('change'));
+    } else {
+      if (typeof toast === 'function') toast('⚠️ Format file tidak didukung. Gunakan Gambar, PDF, Word, atau Excel.');
+    }
+  });
 </script>
 </body>
 </html>
