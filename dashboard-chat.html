@@ -2209,14 +2209,23 @@ let lastDetectedDeviceToken = null;
     }
   }
 
+  let sempatDitutup = false;
+
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      document.title = BASE_TITLE;
-      if (role === 'admin' && activeRoom) {
-        kembaliKeList();
-      } else if (activeRoom) {
-        tandaiPesanLawanTerbaca(activeRoom);
-      }
+    if (document.hidden) {
+      // Saat ditutup / di-minimize: biarkan, jangan lakukan apa-apa
+      sempatDitutup = true;
+    } else if (sempatDitutup) {
+      // Begitu dibuka kembali: langsung arahkan ke index.html
+      sempatDitutup = false;
+      window.location.replace('index.html');
+    }
+  });
+
+  // Pengaman tambahan khusus Chrome Android / PWA saat balik dari cache (bfcache)
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      window.location.replace('index.html');
     }
   });
 
