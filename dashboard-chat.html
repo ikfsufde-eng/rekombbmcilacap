@@ -888,6 +888,49 @@
     z-index: 9999;
     pointer-events: none;
   }
+  /* Overlay Drop File ala WhatsApp Web */
+  /* Overlay Drop File ala WhatsApp Web */
+  #wa-drop-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(240, 242, 245, 0.92);
+    backdrop-filter: blur(3px);
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    pointer-events: none;
+  }
+  #wa-drop-overlay.show {
+    display: flex;
+  }
+  .wa-drop-box {
+    width: 100%;
+    height: 100%;
+    border: 2.5px dashed var(--wa-green, #00a884);
+    border-radius: 16px;
+    background: rgba(0, 168, 132, 0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #0b141a;
+    text-align: center;
+  }
+  .wa-drop-box i {
+    font-size: 52px;
+    color: var(--wa-green, #00a884);
+  }
+  .wa-drop-box .wa-drop-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  .wa-drop-box .wa-drop-sub {
+    font-size: 0.85rem;
+    color: #54656f;
+  }
 </style>
 </head>
 <body>
@@ -4223,32 +4266,42 @@ let lastDetectedDeviceToken = null;
     window.visualViewport.addEventListener('scroll', () => window.scrollTo(0, 0));
   }
   // Drag & Drop File di PC (Gambar, PDF, Word, Excel)
-  const dropArea = document.getElementById('chat-panel') || document.body;
+  // Drag & Drop File di PC dengan Overlay ala WhatsApp Web
+  const dropOverlay = document.getElementById('wa-drop-overlay');
   let dragCounter = 0;
 
-  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evName => {
-    dropArea.addEventListener(evName, (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-    });
-  });
+  function isDraggingFiles(e) {
+    return e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+  }
 
-  dropArea.addEventListener('dragenter', (e) => {
-    if (!e.dataTransfer || !e.dataTransfer.types.includes('Files')) return;
+  window.addEventListener('dragenter', (e) => {
+    if (!isDraggingFiles(e)) return;
+    e.preventDefault();
+    const inputBar = document.getElementById('input-bar');
+    if (!inputBar || inputBar.hidden) return;
+
     dragCounter++;
-    dropArea.classList.add('drag-over');
+    if (dropOverlay) dropOverlay.classList.add('show');
   });
 
-  dropArea.addEventListener('dragleave', () => {
+  window.addEventListener('dragover', (e) => {
+    if (!isDraggingFiles(e)) return;
+    e.preventDefault();
+  });
+
+  window.addEventListener('dragleave', (e) => {
+    if (!isDraggingFiles(e)) return;
     dragCounter = Math.max(0, dragCounter - 1);
-    if (dragCounter === 0) dropArea.classList.remove('drag-over');
+    if (dragCounter === 0 && dropOverlay) {
+      dropOverlay.classList.remove('show');
+    }
   });
 
-  dropArea.addEventListener('drop', (e) => {
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
     dragCounter = 0;
-    dropArea.classList.remove('drag-over');
+    if (dropOverlay) dropOverlay.classList.remove('show');
 
-    // Abaikan jika input bar belum aktif / belum masuk ruang chat
     const inputBar = document.getElementById('input-bar');
     if (!inputBar || inputBar.hidden) return;
 
@@ -4258,9 +4311,14 @@ let lastDetectedDeviceToken = null;
     const file = files[0];
     const isImage = file.type.startsWith('image/');
     const isDoc = /\.(pdf|doc|docx|xls|xlsx)$/i.test(file.name) ||
-      ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'].includes(file.type);
+      [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      ].includes(file.type);
 
-    // Masukkan file ke input asli agar fungsi pilihGambar / pilihDokumen lama langsung jalan
     const dt = new DataTransfer();
     dt.items.add(file);
 
@@ -4272,10 +4330,16 @@ let lastDetectedDeviceToken = null;
       const inp = document.getElementById('inp-doc');
       inp.files = dt.files;
       inp.dispatchEvent(new Event('change'));
-    } else {
-      if (typeof toast === 'function') toast('⚠️ Format file tidak didukung. Gunakan Gambar, PDF, Word, atau Excel.');
+    } else if (typeof toast === 'function') {
+      toast('⚠️ Format file tidak didukung. Gunakan Gambar, PDF, Word, atau Excel.');
     }
   });
-</script>
+<div id="wa-drop-overlay">
+    <div class="wa-drop-box">
+      <i class="material-icons-round">cloud_upload</i>
+      <div class="wa-drop-title">Seret dan lepas di sini</div>
+      <div class="wa-drop-sub">Gambar, PDF, Word, atau Excel</div>
+    </div>
+  </div>
 </body>
 </html>
