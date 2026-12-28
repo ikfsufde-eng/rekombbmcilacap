@@ -1686,20 +1686,20 @@ let lastDetectedDeviceToken = null;
     }, 4000);
   }
 
-  function triggerPushNotif(targetRole, targetPhone) {
+  function triggerPushNotif(targetRole, targetPhone, judul, isi) {
     const cleanPhone = targetRole === 'user' ? normPhone(targetPhone) : 'ADMIN';
     fetch(PUSH_API_URL, {
       method: 'POST',
+      keepalive: true, // tetap terkirim meski tab langsung ditutup/minimize
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         target_role: targetRole,
         target_phone: cleanPhone,
-        title: 'Info Layanan · Fuel Star W.A',
-        body: 'Terdapat pembaruan informasi layanan terbaru. Ketuk untuk melihat.'
+        title: judul || 'Info Layanan · Fuel Star W.A',
+        body: isi || 'Terdapat pembaruan informasi layanan terbaru. Ketuk untuk melihat.'
       })
     }).catch(err => console.warn('Gagal panggil API push:', err));
   }
-
   async function tesKirimPushNotif() {
     if (role !== 'admin') return toast('⚠️ Khusus akun Admin.');
     if (Notification.permission !== 'granted') {
@@ -2144,23 +2144,45 @@ let lastDetectedDeviceToken = null;
     toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
   }
 
+  // 1 instance AudioContext global (tidak cepat penuh & di-unlock otomatis saat klik pertama)
+  let sharedAudioCtx = null;
+  function unlockAudio() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+    } catch (e) {}
+  }
+  document.addEventListener('pointerdown', unlockAudio, { passive: true, once: false });
+  document.addEventListener('keydown', unlockAudio, { passive: true, once: false });
+
   function playNotifSound() {
     if (!soundOn) return;
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioCtx();
-      const now = ctx.currentTime;
-      const osc1 = ctx.createOscillator();
-      const gain1 = ctx.createGain();
+      unlockAudio();
+      if (!sharedAudioCtx) return;
+      const now = sharedAudioCtx.currentTime;
+      const osc1 = sharedAudioCtx.createOscillator();
+      const gain1 = sharedAudioCtx.createGain();
       osc1.type = 'sine';
       osc1.frequency.setValueAtTime(880, now);
       osc1.frequency.setValueAtTime(1174.66, now + 0.11);
       gain1.gain.setValueAtTime(0.18, now);
       gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
       osc1.connect(gain1);
-      gain1.connect(ctx.destination);
+      gain1.connect(sharedAudioCtx.destination);
       osc1.start(now);
       osc1.stop(now + 0.36);
+    } catch (e) {}
+  }
+
+  function updateAppBadge(count) {
+    try {
+      if ('setAppBadge' in navigator) {
+        if (count > 0) navigator.setAppBadge(count).catch(() => {});
+        else if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(() => {});
+      }
     } catch (e) {}
   }
 
@@ -2184,33 +2206,71 @@ let lastDetectedDeviceToken = null;
 
   async function mintaIzinNotif() {
     if (!('Notification' in window)) return toast('Browser tidak mendukung pop-up notifikasi');
+    unlockAudio();
     const perm = await Notification.requestPermission();
     cekStripNotif();
     if (perm === 'granted') {
       toast('✅ Notifikasi layar berhasil diaktifkan!');
       if (role) await aktifkanDanSimpanTokenFCM(role, myPhone);
-      kirimPushNotif('Notifikasi Aktif', 'Pesan baru akan muncul di layar perangkat Anda.');
+      kirimPushNotif('Notifikasi Aktif', 'Pesan baru akan muncul di layar perangkat Anda.', true);
     } else {
       toast('⚠️ Izin notifikasi ditolak browser.');
     }
   }
-  function kirimPushNotif(judul, isi) {
+
+  async function kirimPushNotif(judul, isi, paksaTampil = false) {
+    const titleFinal = judul || 'Info Layanan · Fuel Star W.A';
+    const bodyFinal = isi || 'Terdapat pembaruan informasi layanan terbaru. Ketuk untuk melihat.';
+
+    // 1. Suara & Getar
     playNotifSound();
-    if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
-    if (document.hidden) document.title = '📢 Info Layanan · Fuel Star W.A';
-    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-      try {
-        new Notification('Info Layanan · Fuel Star W.A', {
-          body: 'Terdapat pembaruan informasi layanan terbaru. Ketuk untuk melihat.',
-          icon: 'icon-192.png',
-          tag: 'fuelstar-info'
-        });
-      } catch (e) {}
+    try {
+      if (navigator.vibrate) navigator.vibrate([150, 70, 150]);
+    } catch (e) {}
+
+    // 2. Judul Tab & Badge Ikon PWA
+    if (document.hidden) {
+      document.title = '📢 Pesan Baru · Fuel Star W.A';
+      updateAppBadge(1);
+    } else if (paksaTampil) {
+      toast(`🔔 ${titleFinal}`);
     }
+
+    // 3. Notifikasi Sistem (Service Worker dulu untuk Android/PWA, fallback Notification API untuk Desktop)
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!document.hidden && !paksaTampil) return;
+
+    const notifOptions = {
+      body: bodyFinal,
+      icon: 'icon-192.png',
+      badge: 'icon-192.png',
+      tag: 'fuelstar-info-' + Date.now(),
+      renotify: true,
+      requireInteraction: false,
+      vibrate: [150, 70, 150],
+      data: { url: window.location.href }
+    };
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration('./') || await navigator.serviceWorker.ready;
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(titleFinal, notifOptions);
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn('SW showNotification gagal, mencoba fallback:', e);
+    }
+
+    try {
+      const n = new Notification(titleFinal, notifOptions);
+      n.onclick = () => { window.focus(); n.close(); };
+    } catch (e) {}
   }
 
   let waktuDitutup = 0;
-  const BATAS_REDIRECT_MS = 3 * 60 * 1000; // 10 menit (600.000 ms)
+  const BATAS_REDIRECT_MS = 10 * 60 * 1000; // 10 menit (600.000 ms)
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -2224,8 +2284,8 @@ let lastDetectedDeviceToken = null;
         // Jika sudah ditutup >= 10 menit, langsung arahkan ke index.html
         window.location.replace('index.html');
       } else {
-        // Jika kurang dari 10 menit, tetap di halaman chat seperti biasa
         document.title = BASE_TITLE;
+        updateAppBadge(0);
         if (activeRoom) tandaiPesanLawanTerbaca(activeRoom);
       }
     }
