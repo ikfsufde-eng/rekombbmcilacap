@@ -812,6 +812,34 @@
   .notif-prompt-card p { font-size: 0.8rem; color: #475569; line-height: 1.48; margin-bottom: 16px; }
   .notif-prompt-actions { display: flex; gap: 8px; }
   .notif-prompt-actions .btn { flex: 1; }
+  /* Efek Layar Bergetar ala BBM */
+  @keyframes bbmShake {
+    0%, 100% { transform: translate(0, 0); }
+    10%, 30%, 50%, 70%, 90% { transform: translate(-7px, 2px); }
+    20%, 40%, 60%, 80% { transform: translate(7px, -2px); }
+  }
+  .chat-app.bbm-shaking {
+    animation: bbmShake 0.55s ease-in-out;
+  }
+
+  /* Tampilan Bubble PING!!! */
+  .bubble.ping-bubble {
+    background: #fee2e2 !important;
+    border: 1.5px solid #ef4444;
+    color: #b91c1c !important;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    padding-top: 8px;
+  }
+  .bubble.ping-bubble::before,
+  .bubble.ping-bubble::after {
+    border-top-color: #fee2e2 !important;
+  }
+  .btn-ping {
+    color: #dc2626 !important;
+    font-weight: 800;
+  }
+  
 </style>
 </head>
 <body>
@@ -1176,6 +1204,9 @@
         </button>
         <button type="button" id="btnPickDoc" class="attach-btn" onclick="$('inp-doc').click()" title="Kirim Dokumen (PDF, Word, Excel)">
           <i class="material-icons-round" style="font-size:23px;">attach_file</i>
+        </button>
+        <button type="button" id="btnPing" class="attach-btn btn-ping" onclick="kirimPing()" title="Kirim PING!!! (Getar ala BBM)">
+          <i class="material-icons-round" style="font-size:22px;">vibration</i>
         </button>
 
         <textarea id="msg-input" rows="1" placeholder="Ketik pesan..." autocomplete="off" enterkeyhint="enter" oninput="handleInputChange()" onkeydown="handleTextareaKey(event)"></textarea>
@@ -1686,52 +1717,70 @@ let lastDetectedDeviceToken = null;
     }, 4000);
   }
 
-  function triggerPushNotif(targetRole, targetPhone, judul, isi) {
+  function triggerPushNotif(targetRole, targetPhone, isPing = false) {
     const cleanPhone = targetRole === 'user' ? normPhone(targetPhone) : 'ADMIN';
     fetch(PUSH_API_URL, {
       method: 'POST',
-      keepalive: true, // tetap terkirim meski tab langsung ditutup/minimize
+      keepalive: true,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         target_role: targetRole,
         target_phone: cleanPhone,
-        title: judul || 'Info Layanan · Fuel Star W.A',
-        body: isi || 'Terdapat pembaruan informasi layanan terbaru. Ketuk untuk melihat.'
+        title: isPing ? 'Info Layanan · Fuel Star W.A' : 'Info Layanan · Fuel Star W.A',
+        body: isPing
+          ? 'Ada panggilan perhatian baru. Ketuk untuk membuka.'
+          : 'Terdapat pembaruan informasi layanan terbaru. Ketuk untuk melihat.'
       })
     }).catch(err => console.warn('Gagal panggil API push:', err));
   }
-  async function tesKirimPushNotif() {
-    if (role !== 'admin') return toast('⚠️ Khusus akun Admin.');
-    if (Notification.permission !== 'granted') {
-      await mintaIzinNotif();
-    } else {
-      await aktifkanDanSimpanTokenFCM('admin', 'ADMIN');
+
+  async function kirimPushNotif(paksaTampil = false, isPing = false) {
+    const titleFinal = 'Info Layanan · Fuel Star W.A';
+    const bodyFinal = isPing
+      ? 'Ada panggilan perhatian baru. Ketuk untuk membuka.'
+      : 'Terdapat pembaruan informasi layanan terbaru. Ketuk untuk melihat.';
+
+    // 1. Efek suara / getar
+    if (isPing) efekPingBBM();
+    else {
+      playNotifSound();
+      try { if (navigator.vibrate) navigator.vibrate([150, 70, 150]); } catch (e) {}
     }
 
-    const snap = await db.ref('private_chat/fcm_tokens/admin/tokens').once('value');
-    if (!snap.val()) {
-      return toast('❌ Token FCM belum tersimpan. Izinkan notifikasi browser terlebih dahulu.');
+    // 2. Judul tab & badge ikon PWA
+    if (document.hidden) {
+      document.title = isPing ? '🔴 PING!!! · Fuel Star W.A' : '📢 Pembaruan · Fuel Star W.A';
+      updateAppBadge(1);
     }
 
-    toast('⏳ Mengirim sinyal ke PythonAnywhere... SEGERA TUTUP TAB INI (jeda 4 detik)!');
-    setTimeout(async () => {
-      try {
-        const res = await fetch(PUSH_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            target_role: 'admin',
-            target_phone: 'ADMIN',
-            title: '🔔 Tes Push Berhasil · Fuel Star W.A',
-            body: 'Notifikasi masuk ke semua perangkat Admin terdaftar!'
-          })
-        });
-        const data = await res.json();
-        if (!data.ok) toast('❌ Gagal dari server: ' + (data.error || 'Unknown error'));
-      } catch (err) {
-        toast('❌ Gagal menghubungi server PythonAnywhere.');
+    // 3. Notifikasi layar (tanpa menampilkan isi pesan)
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!document.hidden && !paksaTampil) return;
+
+    const notifOptions = {
+      body: bodyFinal,
+      icon: 'icon-192.png',
+      badge: 'icon-192.png',
+      tag: 'fuelstar-info-' + Date.now(),
+      renotify: true,
+      vibrate: isPing ? [220, 80, 220, 80, 300] : [150, 70, 150],
+      data: { url: window.location.href }
+    };
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration('./') || await navigator.serviceWorker.ready;
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(titleFinal, notifOptions);
+          return;
+        }
       }
-    }, 4000);
+    } catch (e) {}
+
+    try {
+      const n = new Notification(titleFinal, notifOptions);
+      n.onclick = () => { window.focus(); n.close(); };
+    } catch (e) {}
   }
 
  
@@ -2212,7 +2261,7 @@ let lastDetectedDeviceToken = null;
     if (perm === 'granted') {
       toast('✅ Notifikasi layar berhasil diaktifkan!');
       if (role) await aktifkanDanSimpanTokenFCM(role, myPhone);
-      kirimPushNotif('Notifikasi Aktif', 'Pesan baru akan muncul di layar perangkat Anda.', true);
+      kirimPushNotif(true, false);
     } else {
       toast('⚠️ Izin notifikasi ditolak browser.');
     }
@@ -2558,7 +2607,7 @@ let lastDetectedDeviceToken = null;
           const rOld = oldRooms[ph] || {};
           if ((rNew.unread_admin || 0) > (rOld.unread_admin || 0)) {
             const pengirim = rNew.nama_user || ph;
-            kirimPushNotif('Pesan dari ' + pengirim, rNew.last_message || 'Mengirim pesan baru');
+            kirimPushNotif(false, (rNew.last_message || '').includes('PING!!!'));
             if (activeRoom === ph && !document.hidden) {
               tandaiPesanLawanTerbaca(ph);
             }
@@ -3470,6 +3519,7 @@ let lastDetectedDeviceToken = null;
     const div = document.createElement('div');
     div.id = 'msg-' + msgId;
     div.className = 'bubble ' + (isMe ? 'me' : 'them');
+    if (m.type === 'ping') div.classList.add('ping-bubble');
     if (editingMsgId === msgId) div.classList.add('editing-highlight');
 
     // 1. Kutipan Reply
@@ -3836,14 +3886,11 @@ let lastDetectedDeviceToken = null;
         }
 
         if (initialLoadDone) {
-          const previewTxt = m.doc
-            ? ('📄 Mengirim dokumen: ' + (m.doc.name || 'File'))
-            : (m.audio ? '🎤 Mengirim Voice Note' : (m.image ? ('📷 Foto' + (m.text ? ': ' + m.text : '')) : m.text));
-          if (role === 'user') kirimPushNotif('Balasan dari Admin Layanan', previewTxt);
-          else playNotifSound();
+          kirimPushNotif(false, m.type === 'ping');
         }
       }
     });
+
 
     msgRef.on('child_changed', snap => {
       const msgId = snap.key;
@@ -3862,7 +3909,86 @@ let lastDetectedDeviceToken = null;
       updateScrollBottomFab();
     });
   }
+  /* ── FITUR PING!!! ALA BBM ── */
+  let lastPingSentAt = 0;
 
+  function playPingSound() {
+    if (!soundOn) return;
+    try {
+      unlockAudio();
+      if (!sharedAudioCtx) return;
+      const now = sharedAudioCtx.currentTime;
+      const osc = sharedAudioCtx.createOscillator();
+      const gain = sharedAudioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.setValueAtTime(240, now + 0.14);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      osc.connect(gain);
+      gain.connect(sharedAudioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.44);
+    } catch (e) {}
+  }
+
+  function efekPingBBM() {
+    playPingSound();
+    try {
+      if (navigator.vibrate) navigator.vibrate([220, 80, 220, 80, 300]);
+    } catch (e) {}
+
+    const app = $('chat-app');
+    if (app) {
+      app.classList.remove('bbm-shaking');
+      void app.offsetWidth; // reset animasi
+      app.classList.add('bbm-shaking');
+      setTimeout(() => app.classList.remove('bbm-shaking'), 600);
+    }
+  }
+
+  async function kirimPing() {
+    if (!activeRoom || !role) return;
+    const now = Date.now();
+    // Jeda anti-spam 5 detik
+    if (now - lastPingSentAt < 5000) {
+      return toast('⏳ Tunggu sebentar sebelum mengirim PING lagi.');
+    }
+    lastPingSentAt = now;
+
+    try {
+      const roomRef = db.ref('private_chat/rooms/' + activeRoom);
+      const initStatus = isLawanOnline(activeRoom) ? 'delivered' : 'sent';
+
+      await roomRef.child('messages').push({
+        sender: role,
+        type: 'ping',
+        text: 'PING!!!',
+        status: initStatus,
+        read: false,
+        ts: now
+      });
+
+      const updates = {
+        last_message: (role === 'admin' ? 'Admin: ' : '') + 'PING!!!',
+        last_ts: now
+      };
+      if (role === 'user') {
+        updates.nama_user = myName;
+        updates.unread_admin = firebase.database.ServerValue.increment(1);
+      } else {
+        updates.unread_user = firebase.database.ServerValue.increment(1);
+      }
+      await roomRef.update(updates);
+
+      const tujuanRole = role === 'user' ? 'admin' : 'user';
+      triggerPushNotif(tujuanRole, activeRoom, false);
+      efekPingBBM();
+      toast('📳 PING!!! terkirim');
+    } catch (err) {
+      toast('⚠️ Gagal mengirim PING.');
+    }
+  }
   /* ── KIRIM PESAN ── */
   async function kirimPesan() {
     const inp = $('msg-input');
